@@ -167,7 +167,7 @@ const LeatherPanel = React.memo(function LeatherPanel({
         <>
           <Circle
             cx="175"
-            cy="121"
+            cy="114"
             r="9"
             fill={lining ? "#14212b" : "url(#" + fastener + ")"}
             stroke="#071522"
@@ -175,7 +175,7 @@ const LeatherPanel = React.memo(function LeatherPanel({
           {lining && (
             <Circle
               cx="175"
-              cy="121"
+              cy="114"
               r="5.5"
               fill="none"
               stroke="#a2b0bd"
