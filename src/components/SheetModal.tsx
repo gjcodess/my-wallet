@@ -1262,7 +1262,7 @@ export function SheetModal({
       />
       <KeyboardAvoidingView
         style={styles.sheetLayer}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <Animated.View

@@ -798,7 +798,7 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
 
       <KeyboardAvoidingView
         style={styles.pager}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
       {/* Swipeable Slides */}
       <Animated.ScrollView

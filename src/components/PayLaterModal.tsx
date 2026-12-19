@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -250,27 +251,28 @@ export const PayLaterModal = React.memo(function PayLaterModal({
               opacity: sheetAnim,
             },
           ]}
-        >
+          pointerEvents="none"
+        />
+        <KeyboardAvoidingView style={styles.root} behavior="padding">
           <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} />
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.card,
-            {
-              backgroundColor: theme.page,
-              borderColor: hexToRgba(theme.leather.accent, 0.24),
-              transform: [
-                {
-                  translateY: sheetAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [560, 0],
-                  }),
-                },
-              ],
-            },
-            cardShadow(theme.dark),
-          ]}
-        >
+          <Animated.View
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.page,
+                borderColor: hexToRgba(theme.leather.accent, 0.24),
+                transform: [
+                  {
+                    translateY: sheetAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [560, 0],
+                    }),
+                  },
+                ],
+              },
+              cardShadow(theme.dark),
+            ]}
+          >
           <SaffianoSheetSurface theme={theme} radius={28} />
           <View
             style={[
@@ -559,6 +561,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
 
               <ScrollView
                 showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
                 style={styles.scroll}
                 contentContainerStyle={styles.editorContent}
               >
@@ -943,6 +946,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
             </>
           )}
         </Animated.View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
