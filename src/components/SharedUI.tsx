@@ -1438,7 +1438,7 @@ const styles = StyleSheet.create({
   },
   navActivePill: {
     position: "absolute",
-    top: 8,
+    top: 7,
     left: 11,
     height: 46,
     borderRadius: 23,
@@ -1452,11 +1452,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
     height: "100%",
-    paddingTop: 6,
   },
   navItemLabel: {
     fontFamily: "Poppins_600SemiBold",
     fontSize: 10,
+    lineHeight: 13,
+    includeFontPadding: false,
     textAlign: "center",
   },
   navAddWrapper: {
