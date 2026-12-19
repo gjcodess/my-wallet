@@ -711,8 +711,8 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
           pointerEvents="none"
           renderToHardwareTextureAndroid
           style={[styles.closedSummary, {
-            top: (HINGE_Y + leather.flap.height) * scale,
-            height: (BOTTOM_Y - HINGE_Y - leather.flap.height) * scale,
+            top: (HINGE_Y + leather.flap.height - 2) * scale,
+            height: (BOTTOM_Y - HINGE_Y - leather.flap.height - 10) * scale,
           }]}
         >
           <Text style={styles.pocketLabel}>Available funds</Text>
@@ -1195,8 +1195,8 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
           style={[
             styles.closedSummary,
             {
-              top: (HINGE_Y + extraY + leather.flap.height) * scale,
-              height: (BOTTOM_Y - HINGE_Y - leather.flap.height) * scale,
+              top: (HINGE_Y + extraY + leather.flap.height - 2) * scale,
+              height: (BOTTOM_Y - HINGE_Y - leather.flap.height - 10) * scale,
               zIndex: 6,
             },
           ]}
@@ -1476,15 +1476,19 @@ const styles = StyleSheet.create({
     color: "#c3ced7",
     fontFamily: "Poppins_600SemiBold",
     textTransform: "uppercase",
-    fontSize: 10,
+    fontSize: 9.5,
+    lineHeight: 13,
     letterSpacing: 2,
+    includeFontPadding: false,
   },
   pocketCount: {
     color: "#bac9d5",
     fontFamily: "Poppins_500Medium",
-    fontSize: 11,
+    fontSize: 10.5,
+    lineHeight: 14,
+    includeFontPadding: false,
   },
-  closedSummary: { position: "absolute", left: 20, right: 20, zIndex: 8, alignItems: "center", justifyContent: "center", paddingBottom: 16 },
+  closedSummary: { position: "absolute", left: 20, right: 20, zIndex: 8, alignItems: "center", justifyContent: "center", paddingTop: 2, paddingBottom: 4 },
   pocketAddWrap: { position: "absolute", zIndex: 9 },
   pocketAddBtn: {
     backgroundColor: "rgba(255, 255, 255, 0.12)",
@@ -1492,11 +1496,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  monthlyFlow: { flexDirection: "row", alignItems: "center", width: "100%", marginTop: 2 },
+  monthlyFlow: { flexDirection: "row", alignItems: "center", width: "100%", marginTop: 4 },
   monthlyItem: { flex: 1, alignItems: "center" },
-  monthlyDivider: { width: 1, height: 28, backgroundColor: "#a2b0bd55" },
-  monthlyLabel: { color: "#bac9d5", fontFamily: "Poppins_500Medium", fontSize: 9 },
-  monthlyValue: { color: "#f0f1eb", fontFamily: "Poppins_700Bold", fontSize: 13, maxWidth: "100%" },
+  monthlyDivider: { width: 1, height: 24, backgroundColor: "#a2b0bd55" },
+  monthlyLabel: { color: "#bac9d5", fontFamily: "Poppins_500Medium", fontSize: 9, lineHeight: 12, includeFontPadding: false },
+  monthlyValue: { color: "#f0f1eb", fontFamily: "Poppins_700Bold", fontSize: 12.5, lineHeight: 16, includeFontPadding: false, maxWidth: "100%" },
   flapText: {
     position: "absolute",
     top: "29%",
