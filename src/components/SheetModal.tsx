@@ -4663,11 +4663,18 @@ export function SheetModal({
                       <View
                         style={[
                           styles.entryToggle,
-                          { backgroundColor: theme.soft, borderColor: theme.line },
+                          {
+                            overflow: "hidden",
+                            backgroundColor: theme.card,
+                            borderColor: hexToRgba(theme.leather.accent, 0.24),
+                          },
                         ]}
                       >
+                        <LightLeatherSurface theme={theme} radius={20} />
                         {(["expense", "income"] as const).map((kind) => {
                           const active = txDirection === kind;
+                          const iconName =
+                            kind === "expense" ? "arrow-up" : "arrow-down";
                           return (
                             <Pressable
                               key={kind}
@@ -4679,13 +4686,31 @@ export function SheetModal({
                               }}
                               style={[
                                 styles.entryToggleBtn,
-                                active && { backgroundColor: theme.surface },
+                                { overflow: "hidden" },
+                                active && {
+                                  borderWidth: 1,
+                                  borderColor: theme.leather.edge,
+                                },
                               ]}
                             >
+                              {active ? (
+                                <DarkLeatherSurface theme={theme} radius={15} />
+                              ) : null}
+                              <Icon
+                                name={iconName}
+                                size={15}
+                                color={
+                                  active
+                                    ? kind === "income"
+                                      ? "#6ee7b7"
+                                      : "#ffffff"
+                                    : theme.leather.accent
+                                }
+                              />
                               <Text
                                 style={[
                                   styles.entryToggleText,
-                                  { color: active ? theme.ink : theme.muted },
+                                  { color: active ? "#ffffff" : theme.ink },
                                 ]}
                               >
                                 {kind === "expense" ? "Expense" : "Money in"}
@@ -4698,21 +4723,84 @@ export function SheetModal({
 
                     <View
                       style={[
-                        styles.amountEntryBox,
-                        { backgroundColor: theme.soft, borderColor: theme.line, marginTop: 4 },
+                        styles.walletHeroPanel,
+                        {
+                          overflow: "hidden",
+                          borderColor: theme.leather.edge,
+                          marginTop: 4,
+                        },
                       ]}
                     >
-                      <Text style={[styles.fieldLabel, { color: theme.muted }]}>
-                        Amount
-                      </Text>
+                      <DarkLeatherSurface theme={theme} radius={22} />
+                      <View style={styles.walletHeroTopRow}>
+                        <View style={styles.walletHeroTag}>
+                          <Icon
+                            name={isTransfer ? "swap" : txDirection === "income" ? "arrow-down" : "arrow-up"}
+                            size={14}
+                            color={
+                              isTransfer
+                                ? "#ffffff"
+                                : txDirection === "income"
+                                  ? "#6ee7b7"
+                                  : "#fda4af"
+                            }
+                          />
+                          <Text
+                            style={styles.walletHeroTagText}
+                            numberOfLines={1}
+                          >
+                            {isTransfer
+                              ? "Transfer"
+                              : isAdjustment
+                                ? "Adjustment"
+                                : txCategory}
+                          </Text>
+                        </View>
+                        <View
+                          style={[
+                            styles.walletHeroModeBadge,
+                            txDirection === "income" &&
+                              !isTransfer && {
+                                backgroundColor: "rgba(52, 211, 153, 0.22)",
+                              },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.walletHeroModeText,
+                              {
+                                color:
+                                  txDirection === "income" && !isTransfer
+                                    ? "#a7f3d0"
+                                    : "#e2e8f0",
+                              },
+                            ]}
+                          >
+                            {isTransfer
+                              ? "TRANSFER"
+                              : txDirection === "income"
+                                ? "MONEY IN"
+                                : "EXPENSE"}
+                          </Text>
+                        </View>
+                      </View>
                       <View style={styles.amountEntryRow}>
-                        <Text style={[styles.amountEntrySign, { color: theme.ink }]}>
+                        <Text
+                          style={[
+                            styles.amountEntrySign,
+                            { color: "rgba(255,255,255,0.82)" },
+                          ]}
+                        >
                           ₱
                         </Text>
                         <Text
                           style={[
                             styles.amountEntryInput,
-                            { color: txAmount ? theme.ink : theme.muted },
+                            {
+                              color: txAmount
+                                ? "#ffffff"
+                                : "rgba(255,255,255,0.5)",
+                            },
                           ]}
                           numberOfLines={1}
                           adjustsFontSizeToFit
@@ -4727,15 +4815,21 @@ export function SheetModal({
                       onChange={setTxAmount}
                       quickAmounts={[100, 500, 1000]}
                       compact
+                      stitched
                       theme={theme}
                     />
 
                     <View
                       style={[
                         styles.softField,
-                        { backgroundColor: theme.soft, borderColor: theme.line },
+                        {
+                          overflow: "hidden",
+                          backgroundColor: theme.card,
+                          borderColor: hexToRgba(theme.leather.accent, 0.24),
+                        },
                       ]}
                     >
+                      <LightLeatherSurface theme={theme} radius={18} />
                       <Text style={[styles.fieldLabel, { color: theme.muted }]}>
                         {isTransfer ? "Transfer note" : "Title / note"}
                       </Text>
@@ -4768,19 +4862,30 @@ export function SheetModal({
                             <Pressable
                               key={w.id}
                               onPress={() => setTxWalletId(w.id)}
-                              style={[
+                              style={({ pressed }) => [
                                 styles.walletSelectChip,
                                 {
+                                  overflow: "hidden",
+                                  borderWidth: 1,
                                   backgroundColor: active
-                                    ? theme.accent
-                                    : theme.soft,
+                                    ? theme.leather.edge
+                                    : theme.card,
+                                  borderColor: active
+                                    ? theme.leather.edge
+                                    : hexToRgba(theme.leather.accent, 0.22),
+                                  transform: [{ scale: pressed ? 0.96 : 1 }],
                                 },
                               ]}
                             >
+                              {active ? (
+                                <DarkLeatherSurface theme={theme} radius={14} />
+                              ) : (
+                                <LightLeatherSurface theme={theme} radius={14} />
+                              )}
                               <Text
                                 style={[
                                   styles.walletSelectChipText,
-                                  { color: active ? theme.accentInk : theme.ink },
+                                  { color: active ? "#ffffff" : theme.ink },
                                 ]}
                               >
                                 {w.name}
@@ -4812,19 +4917,30 @@ export function SheetModal({
                               <Pressable
                                 key={w.id}
                                 onPress={() => setTxDestWalletId(w.id)}
-                                style={[
+                                style={({ pressed }) => [
                                   styles.walletSelectChip,
                                   {
+                                    overflow: "hidden",
+                                    borderWidth: 1,
                                     backgroundColor: active
-                                      ? theme.accent
-                                      : theme.soft,
+                                      ? theme.leather.edge
+                                      : theme.card,
+                                    borderColor: active
+                                      ? theme.leather.edge
+                                      : hexToRgba(theme.leather.accent, 0.22),
+                                    transform: [{ scale: pressed ? 0.96 : 1 }],
                                   },
                                 ]}
                               >
+                                {active ? (
+                                  <DarkLeatherSurface theme={theme} radius={14} />
+                                ) : (
+                                  <LightLeatherSurface theme={theme} radius={14} />
+                                )}
                                 <Text
                                   style={[
                                     styles.walletSelectChipText,
-                                    { color: active ? theme.accentInk : theme.ink },
+                                    { color: active ? "#ffffff" : theme.ink },
                                   ]}
                                 >
                                   {w.name}
@@ -4852,7 +4968,8 @@ export function SheetModal({
                         {renderCategoryGrid(
                           editCats,
                           txCategory,
-                          setTxCategory
+                          setTxCategory,
+                          true
                         )}
                       </View>
                     ) : null}
@@ -4878,12 +4995,32 @@ export function SheetModal({
                       theme={theme}
                     />
 
-                    <PrimaryButton
-                      label="Save changes"
-                      disabled={editInvalid}
-                      onPress={handleSaveTxEdit}
-                      theme={theme}
-                    />
+                    <View
+                      style={[
+                        { borderRadius: 18, marginTop: 4 },
+                        !editInvalid && cardShadow(theme.dark),
+                      ]}
+                    >
+                      <Pressable
+                        disabled={editInvalid}
+                        onPress={handleSaveTxEdit}
+                        style={({ pressed }) => [
+                          styles.stitchedPrimaryBtn,
+                          {
+                            overflow: "hidden",
+                            borderColor: theme.leather.edge,
+                            opacity: editInvalid ? 0.45 : 1,
+                            transform: [{ scale: pressed ? 0.985 : 1 }],
+                          },
+                        ]}
+                      >
+                        <DarkLeatherSurface theme={theme} radius={18} />
+                        <Text style={styles.stitchedPrimaryBtnText}>
+                          Save changes
+                        </Text>
+                        <Icon name="check" size={17} color="#ffffff" />
+                      </Pressable>
+                    </View>
                     <Pressable
                       onPress={() => {
                         if (txDraftExtrasRef.current.length > 0) {
@@ -4893,13 +5030,23 @@ export function SheetModal({
                         setTxAttachments(activity.attachments ?? []);
                         setTxEditing(false);
                       }}
-                      style={[
-                        styles.secondaryButton,
-                        { backgroundColor: theme.soft, marginTop: 10 },
+                      style={({ pressed }) => [
+                        styles.stitchedBackBtn,
+                        {
+                          overflow: "hidden",
+                          backgroundColor: theme.card,
+                          borderColor: hexToRgba(theme.leather.accent, 0.24),
+                          marginTop: 10,
+                          transform: [{ scale: pressed ? 0.985 : 1 }],
+                        },
                       ]}
                     >
+                      <LightLeatherSurface theme={theme} radius={18} />
                       <Text
-                        style={[styles.secondaryButtonText, { color: theme.ink }]}
+                        style={[
+                          styles.stitchedBackBtnText,
+                          { color: theme.ink },
+                        ]}
                       >
                         Cancel
                       </Text>
