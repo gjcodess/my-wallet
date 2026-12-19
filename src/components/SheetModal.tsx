@@ -1269,17 +1269,9 @@ export function SheetModal({
           style={[
             styles.bottomSheet,
             {
+              flex: 1,
               backgroundColor: theme.page,
               paddingBottom: Math.max(20, insets.bottom + 8),
-              maxHeight:
-                type === "add" ||
-                type === "edit" ||
-                isEntrySheet ||
-                type === "update" ||
-                type === "auth" ||
-                type === "search"
-                  ? "92%"
-                  : "86%",
               transform: [
                 {
                   translateY: openAnim.interpolate({
@@ -1308,7 +1300,7 @@ export function SheetModal({
           />
           <Animated.View
             style={{
-              flexShrink: 1,
+              flex: 1,
               opacity: contentAnim.interpolate({
                 inputRange: [0, 1],
                 outputRange: [0.35, 1],
@@ -1398,7 +1390,7 @@ export function SheetModal({
             theme={theme}
           />
 
-          <View style={{ flexShrink: 1, position: "relative" }}>
+          <View style={{ flex: 1, position: "relative" }}>
             <Animated.ScrollView
               ref={sheetScrollRef}
               showsVerticalScrollIndicator={false}

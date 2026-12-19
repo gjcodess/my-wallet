@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Image as SvgImage } from "react-native-svg";
 import { resolveWalletCardDesign } from "../data/walletPresets";
@@ -66,6 +67,7 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
   const draftRef = useRef(draftWallets);
   draftRef.current = draftWallets;
 
+  const insets = useSafeAreaInsets();
   const stableIdsRef = useRef<number[]>(wallets.map((w) => w.id));
 
   useEffect(() => {
@@ -299,7 +301,7 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
       statusBarTranslucent
       onRequestClose={() => dismiss()}
     >
-      <View style={styles.root}>
+      <View style={[styles.root, { paddingTop: insets.top }]}>
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -317,6 +319,7 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
             {
               backgroundColor: theme.page,
               borderColor: hexToRgba(theme.leather.accent, 0.24),
+              paddingBottom: Math.max(24, insets.bottom + 8),
               transform: [
                 {
                   translateY: sheetAnim.interpolate({
@@ -566,7 +569,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 24,
-    maxHeight: "82%",
+    flex: 1,
     overflow: "hidden",
   },
   handle: {
@@ -594,7 +597,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   scroll: {
-    maxHeight: 420,
+    flex: 1,
     marginHorizontal: -10,
   },
   scrollContent: {

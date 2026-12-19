@@ -249,7 +249,7 @@ export const AboutPitakaModal = React.memo(function AboutPitakaModal({
             </ScalePressable>
           </View>
 
-          <View style={{ flexShrink: 1, position: "relative" }}>
+          <View style={{ flex: 1, position: "relative" }}>
             <Animated.ScrollView
               ref={scrollRef}
               showsVerticalScrollIndicator={false}
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: "100%",
-    maxHeight: "88%",
+    flex: 1,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingTop: 14,

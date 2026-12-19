@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   currentMonthKey,
   getPayLaterDueStatus,
@@ -60,6 +61,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
   onTogglePaid: (id: string) => void;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [renderedVisible, setRenderedVisible] = useState(visible);
   const [mode, setMode] = useState<EditorMode>({ type: "list" });
 
@@ -253,7 +255,10 @@ export const PayLaterModal = React.memo(function PayLaterModal({
           ]}
           pointerEvents="none"
         />
-        <KeyboardAvoidingView style={styles.root} behavior="padding">
+        <KeyboardAvoidingView
+          style={[styles.root, { paddingTop: insets.top }]}
+          behavior="padding"
+        >
           <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} />
           <Animated.View
             style={[
@@ -261,6 +266,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
               {
                 backgroundColor: theme.page,
                 borderColor: hexToRgba(theme.leather.accent, 0.24),
+                paddingBottom: Math.max(24, insets.bottom + 8),
                 transform: [
                   {
                     translateY: sheetAnim.interpolate({
@@ -965,7 +971,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 24,
-    maxHeight: "86%",
+    flex: 1,
     overflow: "hidden",
   },
   handle: {
@@ -1025,7 +1031,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
   },
   scroll: {
-    maxHeight: 410,
+    flex: 1,
   },
   scrollContent: {
     gap: 10,
