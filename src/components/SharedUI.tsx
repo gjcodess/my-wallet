@@ -1142,12 +1142,11 @@ export function BottomNav({
         <Animated.View style={{ transform: [{ scale: popScale }] }}>
           <Icon
             name={item.icon}
-            size={20}
+            size={22}
             strokeWidth={active ? 2.65 : 2.25}
             color={active ? "#ffffff" : theme.leather.thread}
           />
         </Animated.View>
-        <Text style={[styles.navItemLabel, { color: active ? "#ffffff" : theme.leather.thread }]} numberOfLines={1}>{item.label}</Text>
       </ScalePressable>
     );
   };
@@ -1450,15 +1449,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
     height: "100%",
-  },
-  navItemLabel: {
-    fontFamily: "Poppins_600SemiBold",
-    fontSize: 10,
-    lineHeight: 13,
-    includeFontPadding: false,
-    textAlign: "center",
   },
   navAddWrapper: {
     width: 62,
