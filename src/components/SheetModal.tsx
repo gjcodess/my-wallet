@@ -54,7 +54,7 @@ import {
   TxRow,
 } from "./SharedUI";
 import { WalletLogoBadge } from "./WalletFolder";
-import { ScheduleManager } from "./Schedules";
+import { type ScheduleFooterState, ScheduleManager } from "./Schedules";
 import {
   FavoriteEditor,
   type FavoriteFooterState,
@@ -71,7 +71,7 @@ import {
 } from "../lib/attachments";
 import { createFavoriteDraft, favoriteFromActivity } from "../types/favorite";
 import type { Favorite, FavoriteDraft } from "../types/favorite";
-import { CategoryBudgetSheet } from "./CategoryBudgets";
+import { type BudgetFooterState, CategoryBudgetSheet } from "./CategoryBudgets";
 import type { CategoryLimits, MonthlySpending } from "../types/budget";
 import { displayDueDate } from "../types/schedule";
 import type { DueSchedule, Schedule } from "../types/schedule";
@@ -404,6 +404,10 @@ export function SheetModal({
   const txSaveEditRef = useRef<(() => void) | null>(null);
   const [favoriteFooter, setFavoriteFooter] =
     useState<FavoriteFooterState | null>(null);
+  const [budgetFooter, setBudgetFooter] =
+    useState<BudgetFooterState | null>(null);
+  const [scheduleFooter, setScheduleFooter] =
+    useState<ScheduleFooterState | null>(null);
 
   useEffect(() => {
     setTxEditing(false);
@@ -1320,6 +1324,30 @@ export function SheetModal({
       };
     }
 
+    if (type === "category-budget") {
+      if (!budgetFooter) return null;
+      return {
+        onBack: budgetFooter.onBack,
+        backLabel: budgetFooter.backLabel,
+        primaryLabel: budgetFooter.primaryLabel,
+        primaryIcon: "check",
+        primaryDisabled: budgetFooter.primaryDisabled,
+        onPrimary: budgetFooter.onPrimary,
+      };
+    }
+
+    if (type === "schedule") {
+      if (!scheduleFooter) return null;
+      return {
+        onBack: scheduleFooter.onBack,
+        backLabel: scheduleFooter.backLabel,
+        primaryLabel: scheduleFooter.primaryLabel,
+        primaryIcon: "check",
+        primaryDisabled: scheduleFooter.primaryDisabled,
+        onPrimary: scheduleFooter.onPrimary,
+      };
+    }
+
     if (type === "auth") {
       return {
         primaryLabel: "Update Display Name",
@@ -1490,7 +1518,7 @@ export function SheetModal({
             {type === "schedule" && (
               <ScheduleManager schedules={schedules} wallets={wallets} hidden={hidden} theme={theme}
                 seed={scheduleSeed} onSave={onSaveSchedule} onDelete={onDeleteSchedule} onRecord={onOpenScheduledEntry}
-                onRequestDelete={setPendingDelete} />
+                onRequestDelete={setPendingDelete} onFooterChange={setScheduleFooter} />
             )}
             {type === "categories" && (() => {
               const isIncome = catModalMode === "Income";
@@ -1659,7 +1687,7 @@ export function SheetModal({
             {type === "category-budget" && (
               <CategoryBudgetSheet limits={categoryLimits} spending={monthlySpending} hidden={hidden}
                 theme={theme} selectedCategory={budgetCategory} onSave={onSaveCategoryLimit} onTransaction={onOpenTransaction}
-                onScrollToTop={scrollToTop} />
+                onScrollToTop={scrollToTop} onFooterChange={setBudgetFooter} />
             )}
             {/* ==================== ADD / EDIT WALLET SHEET ==================== */}
             {(type === "add" || type === "edit") && (() => {

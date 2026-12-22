@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getCategoryProgress } from "../types/budget";
 import type { CategoryLimits, CategorySpending, MonthlySpending } from "../types/budget";
@@ -111,11 +111,20 @@ export function CategoryBudgetOverview({ limits, spending, hidden, theme, onOpen
   );
 }
 
-export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedCategory, onSave, onTransaction, onScrollToTop }: BudgetProps & {
+export type BudgetFooterState = {
+  onBack?: () => void;
+  backLabel?: string;
+  primaryLabel: string;
+  primaryDisabled?: boolean;
+  onPrimary: () => void;
+};
+
+export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedCategory, onSave, onTransaction, onScrollToTop, onFooterChange }: BudgetProps & {
   selectedCategory: string | null;
   onSave: (category: string, amount: number | null) => Promise<void>;
   onTransaction?: (item: ActivityItem) => void;
   onScrollToTop: () => void;
+  onFooterChange?: (state: BudgetFooterState | null) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(10);
@@ -125,7 +134,7 @@ export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedC
   };
   if (editing) {
     return <LimitEditor key={editing} category={editing} limit={limits[editing]} theme={theme}
-      onSave={onSave} onCancel={() => showEditor(null)} />;
+      onSave={onSave} onCancel={() => showEditor(null)} onFooterChange={onFooterChange} />;
   }
 
   if (selectedCategory) {
@@ -244,12 +253,13 @@ export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedC
   );
 }
 
-function LimitEditor({ category, limit, theme, onSave, onCancel }: {
+function LimitEditor({ category, limit, theme, onSave, onCancel, onFooterChange }: {
   category: string;
   limit?: number;
   theme: ThemeColors;
   onSave: (category: string, amount: number | null) => Promise<void>;
   onCancel: () => void;
+  onFooterChange?: (state: BudgetFooterState | null) => void;
 }) {
   const [amount, setAmount] = useState(limit ? String(limit) : "");
   const [saving, setSaving] = useState(false);
@@ -269,6 +279,26 @@ function LimitEditor({ category, limit, theme, onSave, onCancel }: {
       setSaving(false);
     }
   };
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const cancelRef = useRef(onCancel);
+  cancelRef.current = onCancel;
+
+  useEffect(() => {
+    if (!onFooterChange) return;
+    onFooterChange({
+      onBack: () => { if (!saving) cancelRef.current(); },
+      primaryLabel: saving ? "Saving…" : "Save limit",
+      primaryDisabled: !valid || saving,
+      onPrimary: () => { void saveRef.current(value); },
+    });
+  }, [onFooterChange, saving, valid, value]);
+
+  useEffect(() => {
+    if (!onFooterChange) return;
+    return () => onFooterChange(null);
+  }, [onFooterChange]);
 
   return (
     <View style={styles.sheet}>
@@ -311,14 +341,16 @@ function LimitEditor({ category, limit, theme, onSave, onCancel }: {
         theme={theme}
       />
       {error && <Text accessibilityRole="alert" style={[styles.caption, { color: "#c04444" }]}>Could not save the limit. Try again.</Text>}
-      <BudgetButton
-        label={saving ? "Saving…" : "Save limit"}
-        variant="primary"
-        icon="check"
-        disabled={!valid || saving}
-        onPress={() => { void save(value); }}
-        theme={theme}
-      />
+      {!onFooterChange && (
+        <BudgetButton
+          label={saving ? "Saving…" : "Save limit"}
+          variant="primary"
+          icon="check"
+          disabled={!valid || saving}
+          onPress={() => { void save(value); }}
+          theme={theme}
+        />
+      )}
       {Boolean(limit) && (
         <BudgetButton
           label="Remove limit"
@@ -329,7 +361,9 @@ function LimitEditor({ category, limit, theme, onSave, onCancel }: {
           theme={theme}
         />
       )}
-      <BudgetButton label="Back" disabled={saving} onPress={onCancel} theme={theme} />
+      {!onFooterChange && (
+        <BudgetButton label="Back" disabled={saving} onPress={onCancel} theme={theme} />
+      )}
     </View>
   );
 }

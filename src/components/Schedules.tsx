@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { requestReminderPermission, supportsReminders } from "../lib/scheduleReminders";
 import { displayDueDate, dueLabel, isDateKey, localDateKey, REPEAT_OPTIONS } from "../types/schedule";
@@ -88,7 +88,15 @@ function newSchedule(wallets: Wallet[]): Schedule {
   };
 }
 
-export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, seed, onSave, onDelete, onRequestDelete }: ScheduleListProps & {
+export type ScheduleFooterState = {
+  onBack?: () => void;
+  backLabel?: string;
+  primaryLabel: string;
+  primaryDisabled?: boolean;
+  onPrimary: () => void;
+};
+
+export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, seed, onSave, onDelete, onRequestDelete, onFooterChange }: ScheduleListProps & {
   seed?: Schedule | null;
   onSave: (schedule: Schedule) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -98,6 +106,7 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
     confirmLabel: string;
     onConfirm: () => void;
   }) => void;
+  onFooterChange?: (state: ScheduleFooterState | null) => void;
 }) {
   const [draft, setDraft] = useState<Schedule | null>(() => seed ??
     (schedules.length === 0 && wallets.length ? newSchedule(wallets) : null));
@@ -114,6 +123,29 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
     setConfirmDelete(false);
     setShowCategories(false);
   };
+
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  const editRef = useRef(edit);
+  editRef.current = edit;
+
+  useEffect(() => {
+    if (!onFooterChange) return;
+    if (!draft) {
+      onFooterChange(null);
+      return;
+    }
+    onFooterChange({
+      onBack: () => { if (!busy) editRef.current(null); },
+      primaryLabel: busy ? "Saving…" : "Save schedule",
+      primaryDisabled: busy,
+      onPrimary: () => { void saveRef.current(); },
+    });
+  }, [onFooterChange, draft, busy]);
+
+  useEffect(() => {
+    if (!onFooterChange) return;
+    return () => onFooterChange(null);
+  }, [onFooterChange]);
 
   const primary = (label: string, onPress: () => void, disabled = false, icon?: string) => (
     <Pressable
@@ -260,6 +292,7 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
       setBusy(false);
     }
   };
+  saveRef.current = save;
 
   return (
     <View style={styles.manager}>
@@ -505,8 +538,10 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
         </View>
       )}
       {error ? <Text accessibilityRole="alert" style={[styles.meta, { color: "#c04444" }]}>{error}</Text> : null}
-      {primary(busy ? "Saving…" : "Save schedule", save, busy, "check")}
+      {!onFooterChange && primary(busy ? "Saving…" : "Save schedule", save, busy, "check")}
+      {(!onFooterChange || existing) && (
       <View style={styles.footerActions}>
+        {!onFooterChange && (
         <Pressable
           accessibilityRole="button"
           onPress={() => { if (!busy) edit(null); }}
@@ -525,6 +560,7 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
             Back to schedules
           </Text>
         </Pressable>
+        )}
         {existing ? (
           <Pressable
             accessibilityRole="button"
@@ -567,6 +603,7 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
           </Pressable>
         ) : null}
       </View>
+      )}
       <ConfirmBottomSheet
         visible={confirmDelete}
         icon="trash"
