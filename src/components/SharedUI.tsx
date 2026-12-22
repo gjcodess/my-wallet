@@ -1111,7 +1111,7 @@ export function BottomNav({
   const translateY = navAnim
     ? navAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [100, 0],
+        outputRange: [120, 0],
       })
     : 0;
   const opacity = navAnim ?? 1;
@@ -1143,7 +1143,9 @@ export function BottomNav({
 
   return (
     <Animated.View
-      pointerEvents={visible ? "auto" : "none"}
+      pointerEvents="box-none"
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
       style={[
         styles.bottomNav,
         {

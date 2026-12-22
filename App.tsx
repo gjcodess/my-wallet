@@ -354,6 +354,7 @@ export default function App() {
       if (navVisibleRef.current === show) return;
       navVisibleRef.current = show;
       setNavVisible(show);
+      navAnim.stopAnimation();
       Animated.timing(navAnim, {
         toValue: show ? 1 : 0,
         duration: show ? MOTION_DURATIONS.base : 190,
