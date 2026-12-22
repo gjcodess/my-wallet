@@ -327,10 +327,20 @@ export function getThemeColors(
 export function cardShadow(dark: boolean) {
   return {
     shadowColor: dark ? "#000000" : "#121a2d",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: dark ? 0.35 : 0.1,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: dark ? 0.28 : 0.08,
+    shadowRadius: 8,
+    elevation: dark ? 3 : 2.5,
+  };
+}
+
+export function softShadow(dark: boolean) {
+  return {
+    shadowColor: dark ? "#000000" : "#121a2d",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: dark ? 0.18 : 0.05,
+    shadowRadius: 4,
+    elevation: 1.5,
   };
 }
 
@@ -1417,8 +1427,8 @@ const styles = StyleSheet.create({
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.14,
-    shadowRadius: 22,
-    elevation: 12,
+    shadowRadius: 18,
+    elevation: 10,
   },
   navItemsRow: {
     flex: 1,
@@ -1454,8 +1464,8 @@ const styles = StyleSheet.create({
     shadowColor: "#000000",
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.14,
-    shadowRadius: 22,
-    elevation: 12,
+    shadowRadius: 18,
+    elevation: 10,
   },
   confirmModalRoot: {
     flex: 1,

@@ -8,6 +8,7 @@ import {
   DarkLeatherSurface,
   hexToRgba,
   LightLeatherSurface,
+  softShadow,
   ThemeColors,
 } from "./SharedUI";
 
@@ -179,7 +180,7 @@ export const AmountKeypad = React.memo(function AmountKeypad({
                               : theme.card,
                         }
                       : bevelStyle(theme.dark),
-                    cardShadow(theme.dark),
+                    stitched ? softShadow(theme.dark) : cardShadow(theme.dark),
                   ]}
                 >
                   {stitched ? (

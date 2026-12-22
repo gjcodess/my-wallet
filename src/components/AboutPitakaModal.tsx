@@ -500,8 +500,8 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -12 },
     shadowOpacity: 0.25,
-    shadowRadius: 24,
-    elevation: 20,
+    shadowRadius: 20,
+    elevation: 16,
   },
   sheetTextureClip: {
     ...StyleSheet.absoluteFill,
