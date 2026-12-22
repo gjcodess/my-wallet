@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -62,6 +63,8 @@ export const PayLaterModal = React.memo(function PayLaterModal({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetStartY = Math.max(windowHeight, 560) + 40;
   const [renderedVisible, setRenderedVisible] = useState(visible);
   const [mode, setMode] = useState<EditorMode>({ type: "list" });
 
@@ -271,7 +274,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                   {
                     translateY: sheetAnim.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [560, 0],
+                      outputRange: [sheetStartY, 0],
                     }),
                   },
                 ],

@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,6 +69,8 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
   draftRef.current = draftWallets;
 
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const sheetStartY = Math.max(windowHeight, 560) + 40;
   const stableIdsRef = useRef<number[]>(wallets.map((w) => w.id));
 
   useEffect(() => {
@@ -324,7 +327,7 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
                 {
                   translateY: sheetAnim.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [540, 0],
+                    outputRange: [sheetStartY, 0],
                   }),
                 },
               ],

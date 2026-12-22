@@ -117,7 +117,7 @@ export const AboutPitakaModal = React.memo(function AboutPitakaModal({
 }) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const sheetStartY = Math.min(Math.max(windowHeight, 560), 760);
+  const sheetStartY = Math.max(windowHeight, 560) + 40;
   const [page, setPage] = useState<AboutPage>(initialPage);
   const openAnim = useRef(new Animated.Value(0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;

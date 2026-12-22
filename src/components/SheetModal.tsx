@@ -183,7 +183,7 @@ export function SheetModal({
 }) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const sheetStartY = Math.min(Math.max(windowHeight, 560), 760);
+  const sheetStartY = Math.max(windowHeight, 560) + 40;
   const openAnim = useRef(new Animated.Value(0)).current;
   const contentAnim = useRef(new Animated.Value(1)).current;
   const transitionDirAnim = useRef(new Animated.Value(1)).current;
