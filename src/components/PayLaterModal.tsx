@@ -264,6 +264,7 @@ export const PayLaterModal = React.memo(function PayLaterModal({
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} />
           <Animated.View
+            renderToHardwareTextureAndroid
             style={[
               styles.card,
               {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import { Animated, Easing, Image, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, {
@@ -375,6 +375,10 @@ export const AccentSurfaceGlow = React.memo(function AccentSurfaceGlow({
   );
 });
 
+const LIGHT_GRAIN_TEX = require("../../assets/textures/leather-grain-light.png");
+const DARK_GRAIN_TEX = require("../../assets/textures/leather-grain-dark.png");
+const SAFFIANO_GRAIN_TEX = require("../../assets/textures/saffiano-grain.png");
+
 export const LightLeatherSurface = React.memo(function LightLeatherSurface({
   theme,
   radius = 16,
@@ -382,18 +386,18 @@ export const LightLeatherSurface = React.memo(function LightLeatherSurface({
   theme: ThemeColors;
   radius?: number;
 }) {
-  const grainId = `lightLeather${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient colors={[theme.leather.soft, "#f7f7f4", theme.leather.soft]} style={StyleSheet.absoluteFill} />
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <Pattern id={grainId} width={6} height={6} patternUnits="userSpaceOnUse">
-            <SvgPath d="M1 1l.8 .3M4 4l.6 -.2" stroke={theme.leather.accent} strokeWidth="0.55" opacity="0.13" />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${grainId})`} />
-      </Svg>
+      <Image
+        source={LIGHT_GRAIN_TEX}
+        resizeMode="repeat"
+        fadeDuration={0}
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity: 0.13, tintColor: theme.leather.accent },
+        ]}
+      />
       <View
         style={[
           styles.lightLeatherStitch,
@@ -424,7 +428,6 @@ export const DarkLeatherSurface = React.memo(function DarkLeatherSurface({
   theme: ThemeColors;
   radius?: number;
 }) {
-  const grainId = `darkLeather${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient
@@ -438,25 +441,24 @@ export const DarkLeatherSurface = React.memo(function DarkLeatherSurface({
         end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <Pattern id={grainId} width={6} height={6} patternUnits="userSpaceOnUse">
-            <SvgPath
-              d="M1 1l1.4 .5m2 3l1 .6M1 5l.6 -.3"
-              stroke="#071522"
-              strokeWidth="0.7"
-              opacity="0.45"
-            />
-            <SvgPath
-              d="M2 2l1 .5m-2 3l1 .4M4 2l.9 -.3"
-              stroke={theme.leather.thread}
-              strokeWidth="0.65"
-              opacity="0.26"
-            />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${grainId})`} />
-      </Svg>
+      <Image
+        source={DARK_GRAIN_TEX}
+        resizeMode="repeat"
+        fadeDuration={0}
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity: 0.42, tintColor: "#071522" },
+        ]}
+      />
+      <Image
+        source={LIGHT_GRAIN_TEX}
+        resizeMode="repeat"
+        fadeDuration={0}
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity: 0.24, tintColor: theme.leather.thread },
+        ]}
+      />
       <View
         style={[
           styles.darkLeatherStitch,
@@ -561,36 +563,24 @@ export const SaffianoSheetSurface = React.memo(function SaffianoSheetSurface({
   theme: ThemeColors;
   radius?: number;
 }) {
-  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const radialId = `sheetRadial${uid}`;
-  const grainId = `sheetSaffiano${uid}`;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <SvgRadialGradient id={radialId} cx="50%" cy="0%" rx="85%" ry="52%">
-            <Stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-            <Stop offset="50%" stopColor={theme.surface} stopOpacity="1" />
-            <Stop offset="100%" stopColor={theme.page} stopOpacity="1" />
-          </SvgRadialGradient>
-          <Pattern id={grainId} width="10" height="10" patternUnits="userSpaceOnUse">
-            <SvgPath
-              d="M-2 2L2-2M0 10L10 0M8 12l4-4"
-              stroke={theme.leather.accent}
-              strokeWidth="0.7"
-              opacity="0.06"
-            />
-            <SvgPath
-              d="M-2 8L2 12M0 0l10 10M8-2l4 4"
-              stroke={theme.leather.accent}
-              strokeWidth="0.55"
-              opacity="0.035"
-            />
-          </Pattern>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${radialId})`} />
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${grainId})`} />
-      </Svg>
+      <LinearGradient
+        colors={["#ffffff", theme.surface, theme.page]}
+        locations={[0, 0.45, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Image
+        source={SAFFIANO_GRAIN_TEX}
+        resizeMode="repeat"
+        fadeDuration={0}
+        style={[
+          StyleSheet.absoluteFill,
+          { opacity: 0.08, tintColor: theme.leather.accent },
+        ]}
+      />
       <View
         style={[
           styles.sheetOuterStitch,
@@ -978,7 +968,7 @@ export function SwitchControl({
   );
 }
 
-function NavLeatherSurface({ theme, round = false }: { theme: ThemeColors; round?: boolean }) {
+const NavLeatherSurface = React.memo(function NavLeatherSurface({ theme, round = false }: { theme: ThemeColors; round?: boolean }) {
   const grainId = round ? "navAddGrain" : "navBarGrain";
   const thread = round ? theme.leather.accent : theme.leather.thread;
   return (
@@ -1021,7 +1011,7 @@ function NavLeatherSurface({ theme, round = false }: { theme: ThemeColors; round
       </Svg>
     </View>
   );
-}
+});
 
 const NAV_ITEMS: { id: Tab; icon: string; label: string }[] = [
   { id: "home", icon: "home", label: "Home" },

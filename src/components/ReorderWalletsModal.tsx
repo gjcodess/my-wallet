@@ -317,6 +317,7 @@ export const ReorderWalletsModal = React.memo(function ReorderWalletsModal({
           <Pressable style={StyleSheet.absoluteFill} onPress={() => dismiss()} />
         </Animated.View>
         <Animated.View
+          renderToHardwareTextureAndroid
           style={[
             styles.card,
             {

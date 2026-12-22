@@ -1343,6 +1343,7 @@ export function SheetModal({
       >
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <Animated.View
+          renderToHardwareTextureAndroid
           style={[
             styles.bottomSheet,
             {
