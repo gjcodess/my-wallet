@@ -55,7 +55,12 @@ import {
 } from "./SharedUI";
 import { WalletLogoBadge } from "./WalletFolder";
 import { ScheduleManager } from "./Schedules";
-import { FavoriteEditor, FavoriteList, FavoriteStrip } from "./Favorites";
+import {
+  FavoriteEditor,
+  type FavoriteFooterState,
+  FavoriteList,
+  FavoriteStrip,
+} from "./Favorites";
 import { TransactionAttachmentsSection } from "./AttachmentPicker";
 import {
   CUSTOM_CARD_BG_PREFIX,
@@ -397,6 +402,8 @@ export function SheetModal({
   const [txAttachments, setTxAttachments] = useState<string[]>([]);
   const txDraftExtrasRef = useRef<string[]>([]);
   const txSaveEditRef = useRef<(() => void) | null>(null);
+  const [favoriteFooter, setFavoriteFooter] =
+    useState<FavoriteFooterState | null>(null);
 
   useEffect(() => {
     setTxEditing(false);
@@ -1303,6 +1310,24 @@ export function SheetModal({
       };
     }
 
+    if ((type === "favorite" && favoriteSeed) || (isEntrySheet && favoriteDraft)) {
+      if (!favoriteFooter) return null;
+      return {
+        primaryLabel: favoriteFooter.label,
+        primaryIcon: "check",
+        primaryDisabled: favoriteFooter.disabled,
+        onPrimary: favoriteFooter.onSave,
+      };
+    }
+
+    if (type === "auth") {
+      return {
+        primaryLabel: "Update Display Name",
+        primaryIcon: "check",
+        onPrimary: handleSaveProfileName,
+      };
+    }
+
     return null;
   })();
 
@@ -1459,7 +1484,7 @@ export function SheetModal({
             >
             {type === "favorite" && favoriteSeed && (
               <FavoriteEditor draft={favoriteSeed} wallets={wallets} hidden={hidden} theme={theme}
-                onSave={onSaveFavorite} onDone={onClose} />
+                onSave={onSaveFavorite} onDone={onClose} onFooterChange={setFavoriteFooter} />
             )}
             {type === "schedule" && (
               <ScheduleManager schedules={schedules} wallets={wallets} hidden={hidden} theme={theme}
@@ -2829,7 +2854,8 @@ export function SheetModal({
             {/* ==================== ENTRY (ADD TRANSACTION) SHEET ==================== */}
             {isEntrySheet && favoriteDraft && (
               <FavoriteEditor key={favoriteDraft.favorite.id} draft={favoriteDraft} wallets={wallets} hidden={hidden} theme={theme}
-                onSave={onSaveFavorite} onRemove={managingFavorites ? onRemoveFavorite : undefined} onDone={closeFavoriteEditor} />
+                onSave={onSaveFavorite} onRemove={managingFavorites ? onRemoveFavorite : undefined} onDone={closeFavoriteEditor}
+                onFooterChange={setFavoriteFooter} />
             )}
             {isEntrySheet && managingFavorites && !favoriteDraft && (
               <FavoriteList favorites={favorites} wallets={wallets} hidden={hidden} theme={theme} onEdit={(item) => {
@@ -5555,26 +5581,6 @@ export function SheetModal({
                     style={[styles.fieldInput, { color: theme.ink }]}
                   />
                 </View>
-                <Pressable
-                  onPress={handleSaveProfileName}
-                  style={({ pressed }) => [
-                    styles.txWalletCtaBtn,
-                    {
-                      overflow: "hidden",
-                      backgroundColor: theme.leather.colors[1],
-                      borderColor: theme.leather.edge,
-                      marginTop: 4,
-                      transform: [{ scale: pressed ? 0.98 : 1 }],
-                    },
-                    cardShadow(theme.dark),
-                  ]}
-                >
-                  <DarkLeatherSurface theme={theme} radius={16} />
-                  <Icon name="check" size={16} color="#ffffff" />
-                  <Text style={[styles.secondaryButtonText, { color: "#ffffff" }]}>
-                    Update Display Name
-                  </Text>
-                </Pressable>
               </View>
             )}
 
