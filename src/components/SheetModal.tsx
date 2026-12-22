@@ -387,6 +387,7 @@ export function SheetModal({
 
   // Transaction Detail Edit / Delete states
   const [txEditing, setTxEditing] = useState(false);
+  const [txEditStep, setTxEditStep] = useState<1 | 2>(1);
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
   const [txDirection, setTxDirection] = useState<"expense" | "income">("expense");
@@ -395,9 +396,11 @@ export function SheetModal({
   const [txDestWalletId, setTxDestWalletId] = useState(fallback);
   const [txAttachments, setTxAttachments] = useState<string[]>([]);
   const txDraftExtrasRef = useRef<string[]>([]);
+  const txSaveEditRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setTxEditing(false);
+    setTxEditStep(1);
     if (type === "tx" && activity) {
       const matchedSrc = wallets.find(
         (w) =>
@@ -1108,6 +1111,7 @@ export function SheetModal({
 
   type StepFooterConfig = {
     onBack?: () => void;
+    backLabel?: string;
     primaryLabel: string;
     primaryIcon: "chevron" | "check";
     primaryDisabled?: boolean;
@@ -1248,6 +1252,54 @@ export function SheetModal({
           onSaveMonthlyBudget?.(nextVal);
           onDone(`Monthly budget set to ${money(nextVal)}`);
         },
+      };
+    }
+
+    if (type === "tx" && activity) {
+      if (txEditing) {
+        const isTxTransfer = isTransferActivity(activity);
+        const step1Invalid = isTxTransfer && txWalletId === txDestWalletId;
+        const parsedAmount = Number(Number(txAmount).toFixed(2));
+        const saveInvalid =
+          !parsedAmount || parsedAmount <= 0 || step1Invalid;
+        if (txEditStep === 1) {
+          return {
+            backLabel: "Cancel",
+            onBack: () => {
+              if (txDraftExtrasRef.current.length > 0) {
+                deleteAttachmentFiles(txDraftExtrasRef.current);
+                txDraftExtrasRef.current = [];
+              }
+              setTxAttachments(activity.attachments ?? []);
+              setTxEditStep(1);
+              setTxEditing(false);
+            },
+            primaryLabel: "Continue",
+            primaryIcon: "chevron",
+            primaryDisabled: step1Invalid,
+            onPrimary: () => {
+              Keyboard.dismiss();
+              scrollToTop();
+              setTxEditStep(2);
+            },
+          };
+        }
+        return {
+          onBack: () => {
+            Keyboard.dismiss();
+            scrollToTop();
+            setTxEditStep(1);
+          },
+          primaryLabel: "Save changes",
+          primaryIcon: "check",
+          primaryDisabled: saveInvalid,
+          onPrimary: () => txSaveEditRef.current?.(),
+        };
+      }
+      return {
+        primaryLabel: "Done",
+        primaryIcon: "check",
+        onPrimary: onClose,
       };
     }
 
@@ -4655,402 +4707,458 @@ export function SheetModal({
                 onUpdateActivity(updatedItem, applyWalletDeltas(deltas));
                 onDone("Transaction updated");
               };
+              txSaveEditRef.current = handleSaveTxEdit;
 
               if (txEditing) {
                 return (
                   <View>
-                    {!isTransfer && !isAdjustment ? (
+                    {/* 2-Step Progress Indicator */}
+                    <View style={{ marginBottom: 14 }}>
                       <View
-                        style={[
-                          styles.entryToggle,
-                          {
-                            overflow: "hidden",
-                            backgroundColor: theme.card,
-                            borderColor: hexToRgba(theme.leather.accent, 0.24),
-                          },
-                        ]}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          marginBottom: 8,
+                          paddingHorizontal: 2,
+                        }}
                       >
-                        <LightLeatherSurface theme={theme} radius={20} />
-                        {(["expense", "income"] as const).map((kind) => {
-                          const active = txDirection === kind;
-                          const iconName =
-                            kind === "expense" ? "arrow-up" : "arrow-down";
+                        <Text
+                          style={[
+                            styles.entrySectionTitle,
+                            { color: theme.ink },
+                          ]}
+                        >
+                          {txEditStep === 1 ? "Details" : "Amount & note"}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.entrySectionSub,
+                            { color: theme.muted },
+                          ]}
+                        >
+                          Step {txEditStep} of 2
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: "row", gap: 6 }}>
+                        {[1, 2].map((step) => {
+                          const active = step <= txEditStep;
                           return (
-                            <Pressable
-                              key={kind}
-                              onPress={() => {
-                                setTxDirection(kind);
-                                setTxCategory(
-                                  kind === "expense" ? "Food" : "Salary"
-                                );
+                            <View
+                              key={step}
+                              style={{
+                                flex: 1,
+                                height: 5,
+                                borderRadius: 99,
+                                backgroundColor: active
+                                  ? theme.leather.accent
+                                  : hexToRgba(theme.leather.accent, 0.16),
                               }}
-                              style={[
-                                styles.entryToggleBtn,
-                                { overflow: "hidden" },
-                                active && {
-                                  borderWidth: 1,
-                                  borderColor: theme.leather.edge,
-                                },
-                              ]}
-                            >
-                              {active ? (
-                                <DarkLeatherSurface theme={theme} radius={15} />
-                              ) : null}
-                              <Icon
-                                name={iconName}
-                                size={15}
-                                color={
-                                  active
-                                    ? kind === "income"
-                                      ? "#6ee7b7"
-                                      : "#ffffff"
-                                    : theme.leather.accent
-                                }
-                              />
-                              <Text
-                                style={[
-                                  styles.entryToggleText,
-                                  { color: active ? "#ffffff" : theme.ink },
-                                ]}
-                              >
-                                {kind === "expense" ? "Expense" : "Money in"}
-                              </Text>
-                            </Pressable>
+                            />
                           );
                         })}
                       </View>
-                    ) : null}
+                    </View>
 
-                    <View
-                      style={[
-                        styles.walletHeroPanel,
-                        {
-                          overflow: "hidden",
-                          borderColor: theme.leather.edge,
-                          marginTop: 4,
-                        },
-                      ]}
-                    >
-                      <DarkLeatherSurface theme={theme} radius={22} />
-                      <View style={styles.walletHeroTopRow}>
-                        <View style={styles.walletHeroTag}>
-                          <Icon
-                            name={isTransfer ? "swap" : txDirection === "income" ? "arrow-down" : "arrow-up"}
-                            size={14}
-                            color={
-                              isTransfer
-                                ? "#ffffff"
-                                : txDirection === "income"
-                                  ? "#6ee7b7"
-                                  : "#fda4af"
-                            }
-                          />
-                          <Text
-                            style={styles.walletHeroTagText}
-                            numberOfLines={1}
-                          >
-                            {isTransfer
-                              ? "Transfer"
-                              : isAdjustment
-                                ? "Adjustment"
-                                : txCategory}
-                          </Text>
-                        </View>
-                        <View
-                          style={[
-                            styles.walletHeroModeBadge,
-                            txDirection === "income" &&
-                              !isTransfer && {
-                                backgroundColor: "rgba(52, 211, 153, 0.22)",
-                              },
-                          ]}
-                        >
-                          <Text
+                    {txEditStep === 1 ? (
+                      <>
+                        {!isTransfer && !isAdjustment ? (
+                          <View
                             style={[
-                              styles.walletHeroModeText,
+                              styles.entryToggle,
                               {
-                                color:
-                                  txDirection === "income" && !isTransfer
-                                    ? "#a7f3d0"
-                                    : "#e2e8f0",
+                                overflow: "hidden",
+                                backgroundColor: theme.card,
+                                borderColor: hexToRgba(
+                                  theme.leather.accent,
+                                  0.24
+                                ),
                               },
                             ]}
                           >
-                            {isTransfer
-                              ? "TRANSFER"
-                              : txDirection === "income"
-                                ? "MONEY IN"
-                                : "EXPENSE"}
+                            <LightLeatherSurface theme={theme} radius={20} />
+                            {(["expense", "income"] as const).map((kind) => {
+                              const active = txDirection === kind;
+                              const iconName =
+                                kind === "expense" ? "arrow-up" : "arrow-down";
+                              return (
+                                <Pressable
+                                  key={kind}
+                                  onPress={() => {
+                                    setTxDirection(kind);
+                                    setTxCategory(
+                                      kind === "expense" ? "Food" : "Salary"
+                                    );
+                                  }}
+                                  style={[
+                                    styles.entryToggleBtn,
+                                    { overflow: "hidden" },
+                                    active && {
+                                      borderWidth: 1,
+                                      borderColor: theme.leather.edge,
+                                    },
+                                  ]}
+                                >
+                                  {active ? (
+                                    <DarkLeatherSurface
+                                      theme={theme}
+                                      radius={15}
+                                    />
+                                  ) : null}
+                                  <Icon
+                                    name={iconName}
+                                    size={15}
+                                    color={
+                                      active
+                                        ? kind === "income"
+                                          ? "#6ee7b7"
+                                          : "#ffffff"
+                                        : theme.leather.accent
+                                    }
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.entryToggleText,
+                                      { color: active ? "#ffffff" : theme.ink },
+                                    ]}
+                                  >
+                                    {kind === "expense"
+                                      ? "Expense"
+                                      : "Money in"}
+                                  </Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        ) : null}
+
+                        <View style={{ marginBottom: 14 }}>
+                          <Text
+                            style={[
+                              styles.fieldLabel,
+                              {
+                                color: theme.muted,
+                                marginLeft: 4,
+                                marginBottom: 6,
+                              },
+                            ]}
+                          >
+                            {isTransfer ? "From wallet" : "Wallet"}
                           </Text>
+                          <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={{ gap: 8 }}
+                          >
+                            {wallets.map((w) => {
+                              const active = w.id === txWalletId;
+                              return (
+                                <Pressable
+                                  key={w.id}
+                                  onPress={() => setTxWalletId(w.id)}
+                                  style={({ pressed }) => [
+                                    styles.walletSelectChip,
+                                    {
+                                      overflow: "hidden",
+                                      borderWidth: 1,
+                                      backgroundColor: active
+                                        ? theme.leather.edge
+                                        : theme.card,
+                                      borderColor: active
+                                        ? theme.leather.edge
+                                        : hexToRgba(
+                                            theme.leather.accent,
+                                            0.22
+                                          ),
+                                      transform: [
+                                        { scale: pressed ? 0.96 : 1 },
+                                      ],
+                                    },
+                                  ]}
+                                >
+                                  {active ? (
+                                    <DarkLeatherSurface
+                                      theme={theme}
+                                      radius={14}
+                                    />
+                                  ) : (
+                                    <LightLeatherSurface
+                                      theme={theme}
+                                      radius={14}
+                                    />
+                                  )}
+                                  <Text
+                                    style={[
+                                      styles.walletSelectChipText,
+                                      { color: active ? "#ffffff" : theme.ink },
+                                    ]}
+                                  >
+                                    {w.name}
+                                  </Text>
+                                </Pressable>
+                              );
+                            })}
+                          </ScrollView>
                         </View>
-                      </View>
-                      <View style={styles.amountEntryRow}>
-                        <Text
-                          style={[
-                            styles.amountEntrySign,
-                            { color: "rgba(255,255,255,0.82)" },
-                          ]}
-                        >
-                          ₱
-                        </Text>
-                        <Text
-                          style={[
-                            styles.amountEntryInput,
-                            {
-                              color: txAmount
-                                ? "#ffffff"
-                                : "rgba(255,255,255,0.5)",
-                            },
-                          ]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                        >
-                          {txAmount ? formatAmountInput(txAmount) : "0.00"}
-                        </Text>
-                      </View>
-                    </View>
 
-                    <AmountKeypad
-                      value={txAmount}
-                      onChange={setTxAmount}
-                      quickAmounts={[100, 500, 1000]}
-                      compact
-                      stitched
-                      theme={theme}
-                    />
-
-                    <View
-                      style={[
-                        styles.softField,
-                        {
-                          overflow: "hidden",
-                          backgroundColor: theme.card,
-                          borderColor: hexToRgba(theme.leather.accent, 0.24),
-                        },
-                      ]}
-                    >
-                      <LightLeatherSurface theme={theme} radius={18} />
-                      <Text style={[styles.fieldLabel, { color: theme.muted }]}>
-                        {isTransfer ? "Transfer note" : "Title / note"}
-                      </Text>
-                      <TextInput
-                        value={txTitle}
-                        onChangeText={setTxTitle}
-                        placeholder="Enter description"
-                        placeholderTextColor={theme.muted}
-                        style={[styles.fieldInput, { color: theme.ink }]}
-                      />
-                    </View>
-
-                    <View style={{ marginBottom: 12 }}>
-                      <Text
-                        style={[
-                          styles.fieldLabel,
-                          { color: theme.muted, marginLeft: 4, marginBottom: 6 },
-                        ]}
-                      >
-                        {isTransfer ? "From wallet" : "Wallet"}
-                      </Text>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 8 }}
-                      >
-                        {wallets.map((w) => {
-                          const active = w.id === txWalletId;
-                          return (
-                            <Pressable
-                              key={w.id}
-                              onPress={() => setTxWalletId(w.id)}
-                              style={({ pressed }) => [
-                                styles.walletSelectChip,
+                        {isTransfer ? (
+                          <View style={{ marginBottom: 14 }}>
+                            <Text
+                              style={[
+                                styles.fieldLabel,
                                 {
-                                  overflow: "hidden",
-                                  borderWidth: 1,
-                                  backgroundColor: active
-                                    ? theme.leather.edge
-                                    : theme.card,
-                                  borderColor: active
-                                    ? theme.leather.edge
-                                    : hexToRgba(theme.leather.accent, 0.22),
-                                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                                  color: theme.muted,
+                                  marginLeft: 4,
+                                  marginBottom: 6,
                                 },
                               ]}
                             >
-                              {active ? (
-                                <DarkLeatherSurface theme={theme} radius={14} />
-                              ) : (
-                                <LightLeatherSurface theme={theme} radius={14} />
-                              )}
-                              <Text
-                                style={[
-                                  styles.walletSelectChipText,
-                                  { color: active ? "#ffffff" : theme.ink },
-                                ]}
-                              >
-                                {w.name}
+                              To wallet
+                            </Text>
+                            <ScrollView
+                              horizontal
+                              showsHorizontalScrollIndicator={false}
+                              contentContainerStyle={{ gap: 8 }}
+                            >
+                              {wallets.map((w) => {
+                                const active = w.id === txDestWalletId;
+                                return (
+                                  <Pressable
+                                    key={w.id}
+                                    onPress={() => setTxDestWalletId(w.id)}
+                                    style={({ pressed }) => [
+                                      styles.walletSelectChip,
+                                      {
+                                        overflow: "hidden",
+                                        borderWidth: 1,
+                                        backgroundColor: active
+                                          ? theme.leather.edge
+                                          : theme.card,
+                                        borderColor: active
+                                          ? theme.leather.edge
+                                          : hexToRgba(
+                                              theme.leather.accent,
+                                              0.22
+                                            ),
+                                        transform: [
+                                          { scale: pressed ? 0.96 : 1 },
+                                        ],
+                                      },
+                                    ]}
+                                  >
+                                    {active ? (
+                                      <DarkLeatherSurface
+                                        theme={theme}
+                                        radius={14}
+                                      />
+                                    ) : (
+                                      <LightLeatherSurface
+                                        theme={theme}
+                                        radius={14}
+                                      />
+                                    )}
+                                    <Text
+                                      style={[
+                                        styles.walletSelectChipText,
+                                        {
+                                          color: active ? "#ffffff" : theme.ink,
+                                        },
+                                      ]}
+                                    >
+                                      {w.name}
+                                    </Text>
+                                  </Pressable>
+                                );
+                              })}
+                            </ScrollView>
+                            {txWalletId === txDestWalletId ? (
+                              <Text style={styles.errorText}>
+                                Choose two different wallets.
                               </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </ScrollView>
-                    </View>
-
-                    {isTransfer ? (
-                      <View style={{ marginBottom: 12 }}>
-                        <Text
+                            ) : null}
+                          </View>
+                        ) : !isAdjustment ? (
+                          <View style={{ marginBottom: 16 }}>
+                            <Text
+                              style={[
+                                styles.fieldLabel,
+                                {
+                                  color: theme.muted,
+                                  marginLeft: 4,
+                                  marginBottom: 8,
+                                },
+                              ]}
+                            >
+                              Category
+                            </Text>
+                            {renderCategoryGrid(
+                              editCats,
+                              txCategory,
+                              setTxCategory,
+                              true
+                            )}
+                          </View>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <View
                           style={[
-                            styles.fieldLabel,
-                            { color: theme.muted, marginLeft: 4, marginBottom: 6 },
+                            styles.walletHeroPanel,
+                            {
+                              overflow: "hidden",
+                              borderColor: theme.leather.edge,
+                              marginTop: 2,
+                            },
                           ]}
                         >
-                          To wallet
-                        </Text>
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
-                          contentContainerStyle={{ gap: 8 }}
-                        >
-                          {wallets.map((w) => {
-                            const active = w.id === txDestWalletId;
-                            return (
-                              <Pressable
-                                key={w.id}
-                                onPress={() => setTxDestWalletId(w.id)}
-                                style={({ pressed }) => [
-                                  styles.walletSelectChip,
+                          <DarkLeatherSurface theme={theme} radius={22} />
+                          <View style={styles.walletHeroTopRow}>
+                            <View style={styles.walletHeroTag}>
+                              <Icon
+                                name={
+                                  isTransfer
+                                    ? "swap"
+                                    : txDirection === "income"
+                                      ? "arrow-down"
+                                      : "arrow-up"
+                                }
+                                size={14}
+                                color={
+                                  isTransfer
+                                    ? "#ffffff"
+                                    : txDirection === "income"
+                                      ? "#6ee7b7"
+                                      : "#fda4af"
+                                }
+                              />
+                              <Text
+                                style={styles.walletHeroTagText}
+                                numberOfLines={1}
+                              >
+                                {isTransfer
+                                  ? "Transfer"
+                                  : isAdjustment
+                                    ? "Adjustment"
+                                    : txCategory}
+                              </Text>
+                            </View>
+                            <View
+                              style={[
+                                styles.walletHeroModeBadge,
+                                txDirection === "income" &&
+                                  !isTransfer && {
+                                    backgroundColor: "rgba(52, 211, 153, 0.22)",
+                                  },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.walletHeroModeText,
                                   {
-                                    overflow: "hidden",
-                                    borderWidth: 1,
-                                    backgroundColor: active
-                                      ? theme.leather.edge
-                                      : theme.card,
-                                    borderColor: active
-                                      ? theme.leather.edge
-                                      : hexToRgba(theme.leather.accent, 0.22),
-                                    transform: [{ scale: pressed ? 0.96 : 1 }],
+                                    color:
+                                      txDirection === "income" && !isTransfer
+                                        ? "#a7f3d0"
+                                        : "#e2e8f0",
                                   },
                                 ]}
                               >
-                                {active ? (
-                                  <DarkLeatherSurface theme={theme} radius={14} />
-                                ) : (
-                                  <LightLeatherSurface theme={theme} radius={14} />
-                                )}
-                                <Text
-                                  style={[
-                                    styles.walletSelectChipText,
-                                    { color: active ? "#ffffff" : theme.ink },
-                                  ]}
-                                >
-                                  {w.name}
-                                </Text>
-                              </Pressable>
-                            );
-                          })}
-                        </ScrollView>
-                        {txWalletId === txDestWalletId ? (
-                          <Text style={styles.errorText}>
-                            Choose two different wallets.
-                          </Text>
-                        ) : null}
-                      </View>
-                    ) : !isAdjustment ? (
-                      <View style={{ marginBottom: 14 }}>
-                        <Text
+                                {isTransfer
+                                  ? "TRANSFER"
+                                  : txDirection === "income"
+                                    ? "MONEY IN"
+                                    : "EXPENSE"}
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={styles.amountEntryRow}>
+                            <Text
+                              style={[
+                                styles.amountEntrySign,
+                                { color: "rgba(255,255,255,0.82)" },
+                              ]}
+                            >
+                              ₱
+                            </Text>
+                            <Text
+                              style={[
+                                styles.amountEntryInput,
+                                {
+                                  color: txAmount
+                                    ? "#ffffff"
+                                    : "rgba(255,255,255,0.5)",
+                                },
+                              ]}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                            >
+                              {txAmount ? formatAmountInput(txAmount) : "0.00"}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <AmountKeypad
+                          value={txAmount}
+                          onChange={setTxAmount}
+                          quickAmounts={[100, 500, 1000]}
+                          compact
+                          stitched
+                          theme={theme}
+                        />
+
+                        <View
                           style={[
-                            styles.fieldLabel,
-                            { color: theme.muted, marginLeft: 4, marginBottom: 8 },
+                            styles.softField,
+                            {
+                              overflow: "hidden",
+                              backgroundColor: theme.card,
+                              borderColor: hexToRgba(
+                                theme.leather.accent,
+                                0.24
+                              ),
+                            },
                           ]}
                         >
-                          Category
-                        </Text>
-                        {renderCategoryGrid(
-                          editCats,
-                          txCategory,
-                          setTxCategory,
-                          true
-                        )}
-                      </View>
-                    ) : null}
+                          <LightLeatherSurface theme={theme} radius={18} />
+                          <Text
+                            style={[styles.fieldLabel, { color: theme.muted }]}
+                          >
+                            {isTransfer ? "Transfer note" : "Title / note"}
+                          </Text>
+                          <TextInput
+                            value={txTitle}
+                            onChangeText={setTxTitle}
+                            placeholder="Enter description"
+                            placeholderTextColor={theme.muted}
+                            style={[styles.fieldInput, { color: theme.ink }]}
+                          />
+                        </View>
 
-                    <TransactionAttachmentsSection
-                      attachments={txAttachments}
-                      compact
-                      onChange={(next) => {
-                        const originalSet = new Set(activity.attachments ?? []);
-                        const nextSet = new Set(next);
-                        const removedTemp = txAttachments.filter(
-                          (ref) => !nextSet.has(ref) && !originalSet.has(ref)
-                        );
-                        if (removedTemp.length) {
-                          deleteAttachmentFiles(removedTemp);
-                        }
-                        txDraftExtrasRef.current = next.filter(
-                          (ref) => !originalSet.has(ref)
-                        );
-                        setTxAttachments(next);
-                      }}
-                      emptyActionLabel="Attach a receipt or photo as proof"
-                      theme={theme}
-                    />
-
-                    <View
-                      style={[
-                        { borderRadius: 18, marginTop: 4 },
-                        !editInvalid && cardShadow(theme.dark),
-                      ]}
-                    >
-                      <Pressable
-                        disabled={editInvalid}
-                        onPress={handleSaveTxEdit}
-                        style={({ pressed }) => [
-                          styles.stitchedPrimaryBtn,
-                          {
-                            overflow: "hidden",
-                            borderColor: theme.leather.edge,
-                            opacity: editInvalid ? 0.45 : 1,
-                            transform: [{ scale: pressed ? 0.985 : 1 }],
-                          },
-                        ]}
-                      >
-                        <DarkLeatherSurface theme={theme} radius={18} />
-                        <Text style={styles.stitchedPrimaryBtnText}>
-                          Save changes
-                        </Text>
-                        <Icon name="check" size={17} color="#ffffff" />
-                      </Pressable>
-                    </View>
-                    <Pressable
-                      onPress={() => {
-                        if (txDraftExtrasRef.current.length > 0) {
-                          deleteAttachmentFiles(txDraftExtrasRef.current);
-                          txDraftExtrasRef.current = [];
-                        }
-                        setTxAttachments(activity.attachments ?? []);
-                        setTxEditing(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.stitchedBackBtn,
-                        {
-                          overflow: "hidden",
-                          backgroundColor: theme.card,
-                          borderColor: hexToRgba(theme.leather.accent, 0.24),
-                          marginTop: 10,
-                          transform: [{ scale: pressed ? 0.985 : 1 }],
-                        },
-                      ]}
-                    >
-                      <LightLeatherSurface theme={theme} radius={18} />
-                      <Text
-                        style={[
-                          styles.stitchedBackBtnText,
-                          { color: theme.ink },
-                        ]}
-                      >
-                        Cancel
-                      </Text>
-                    </Pressable>
+                        <TransactionAttachmentsSection
+                          attachments={txAttachments}
+                          compact
+                          onChange={(next) => {
+                            const originalSet = new Set(
+                              activity.attachments ?? []
+                            );
+                            const nextSet = new Set(next);
+                            const removedTemp = txAttachments.filter(
+                              (ref) =>
+                                !nextSet.has(ref) && !originalSet.has(ref)
+                            );
+                            if (removedTemp.length) {
+                              deleteAttachmentFiles(removedTemp);
+                            }
+                            txDraftExtrasRef.current = next.filter(
+                              (ref) => !originalSet.has(ref)
+                            );
+                            setTxAttachments(next);
+                          }}
+                          emptyActionLabel="Attach a receipt or photo as proof"
+                          theme={theme}
+                        />
+                      </>
+                    )}
                   </View>
                 );
               }
@@ -5282,7 +5390,10 @@ export function SheetModal({
                   <View style={styles.txActionPair}>
                     {onUpdateActivity ? (
                       <Pressable
-                        onPress={() => setTxEditing(true)}
+                        onPress={() => {
+                          setTxEditStep(1);
+                          setTxEditing(true);
+                        }}
                         style={({ pressed }) => [
                           styles.txActionHalfBtn,
                           {
@@ -5406,26 +5517,6 @@ export function SheetModal({
                       </Pressable>
                     </>
                   ) : null}
-                  <Pressable
-                    onPress={onClose}
-                    style={({ pressed }) => [
-                      styles.txWalletCtaBtn,
-                      {
-                        overflow: "hidden",
-                        backgroundColor: theme.leather.colors[1],
-                        borderColor: theme.leather.edge,
-                        marginTop: 12,
-                        transform: [{ scale: pressed ? 0.98 : 1 }],
-                      },
-                      cardShadow(theme.dark),
-                    ]}
-                  >
-                    <DarkLeatherSurface theme={theme} radius={16} />
-                    <Text style={[styles.secondaryButtonText, { color: "#ffffff" }]}>
-                      Done
-                    </Text>
-                    <Icon name="check" size={16} color="#ffffff" />
-                  </Pressable>
                 </View>
               );
             })()}
@@ -5853,9 +5944,11 @@ export function SheetModal({
                       ]}
                     >
                       <LightLeatherSurface theme={theme} radius={18} />
-                      <Icon name="back" size={16} color={theme.ink} />
+                      {stepFooterConfig.backLabel !== "Cancel" ? (
+                        <Icon name="back" size={16} color={theme.ink} />
+                      ) : null}
                       <Text style={[styles.stitchedBackBtnText, { color: theme.ink }]}>
-                        Back
+                        {stepFooterConfig.backLabel ?? "Back"}
                       </Text>
                     </Pressable>
                   </View>
