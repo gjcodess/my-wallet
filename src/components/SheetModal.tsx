@@ -7328,7 +7328,7 @@ const styles = StyleSheet.create({
   },
   txActionHalfBtn: {
     flex: 1,
-    height: 46,
+    height: 44,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
@@ -7337,10 +7337,10 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   txWalletCtaBtn: {
-    height: 48,
+    height: 44,
     borderRadius: 16,
     borderWidth: 1,
-    marginTop: 10,
+    marginTop: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

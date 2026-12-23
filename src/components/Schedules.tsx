@@ -402,6 +402,61 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
           </View>
         </View>
       </View>
+      <View style={styles.choices}>
+        {[
+          { label: "Today", offsetDays: 0 },
+          { label: "Tomorrow", offsetDays: 1 },
+          { label: "+7 days", offsetDays: 7 },
+          { label: "+1 month", offsetMonths: 1 },
+        ].map((preset) => {
+          const d = new Date();
+          if (preset.offsetMonths) {
+            d.setMonth(d.getMonth() + preset.offsetMonths);
+          } else {
+            d.setDate(d.getDate() + (preset.offsetDays ?? 0));
+          }
+          const key = localDateKey(d);
+          const active = draft.firstDue.trim() === key;
+          return (
+            <Pressable
+              key={preset.label}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              disabled={busy}
+              onPress={() => {
+                setDraft({ ...draft, firstDue: key });
+                setError("");
+                Keyboard.dismiss();
+              }}
+              style={({ pressed }) => [
+                styles.choice,
+                {
+                  overflow: "hidden",
+                  backgroundColor: active ? theme.leather.edge : theme.card,
+                  borderColor: active
+                    ? theme.leather.edge
+                    : hexToRgba(theme.leather.accent, 0.24),
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                },
+              ]}
+            >
+              {active ? (
+                <DarkLeatherSurface theme={theme} radius={12} />
+              ) : (
+                <LightLeatherSurface theme={theme} radius={12} />
+              )}
+              <Text
+                style={[
+                  styles.choiceText,
+                  { color: active ? "#ffffff" : theme.ink },
+                ]}
+              >
+                {preset.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
       <View style={styles.field}>
         {fieldLabel("Repeats")}
         <View style={styles.choices}>

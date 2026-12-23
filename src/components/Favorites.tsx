@@ -4,6 +4,7 @@ import type { Favorite, FavoriteDraft } from "../types/favorite";
 import { getWalletLocalId, money } from "../types/wallet";
 import type { Wallet } from "../types/wallet";
 import { Icon } from "./Icon";
+import { AmountKeypad, formatAmountInput } from "./AmountKeypad";
 import {
   cardShadow,
   DarkLeatherSurface,
@@ -238,22 +239,29 @@ export function FavoriteEditor({ draft, wallets, hidden, theme, onSave, onRemove
           />
         </View>
         {useAmount && (
-          <View style={[styles.amountInputWrap, {
-            borderColor: hexToRgba(theme.leather.accent, 0.22),
-            backgroundColor: theme.page,
-          }]}>
-            <Text style={[styles.amountPrefix, { color: theme.muted }]}>₱</Text>
-            <TextInput
-              accessibilityLabel="Default amount in pesos"
+          <View style={{ marginTop: 10, gap: 10 }}>
+            <View style={[styles.amountInputWrap, {
+              marginTop: 0,
+              overflow: "hidden",
+              borderColor: theme.leather.edge,
+              backgroundColor: theme.leather.colors[1],
+            }]}>
+              <DarkLeatherSurface theme={theme} radius={14} />
+              <Text style={[styles.amountPrefix, { color: "rgba(255,255,255,0.8)" }]}>₱</Text>
+              <Text
+                style={[styles.amountInput, { color: amount ? "#ffffff" : "rgba(255,255,255,0.5)" }]}
+                accessibilityLabel={`Default amount ${hidden ? "hidden" : amount || "0"} pesos`}
+              >
+                {hidden ? "••••" : amount ? formatAmountInput(amount) : "0.00"}
+              </Text>
+            </View>
+            <AmountKeypad
               value={amount}
-              onChangeText={setAmount}
-              editable={!saving}
-              inputMode="decimal"
-              secureTextEntry={hidden}
-              maxLength={12}
-              placeholder="0.00"
-              placeholderTextColor={theme.muted}
-              style={[styles.amountInput, { color: theme.ink }]}
+              onChange={(next) => { if (!saving) setAmount(next); }}
+              quickAmounts={[100, 500, 1000]}
+              compact
+              stitched
+              theme={theme}
             />
           </View>
         )}

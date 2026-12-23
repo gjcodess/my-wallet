@@ -1240,8 +1240,8 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     marginTop: 14,
-    height: 48,
-    borderRadius: 16,
+    height: 52,
+    borderRadius: 18,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -1269,8 +1269,8 @@ const styles = StyleSheet.create({
   },
   footerBtn: {
     flex: 1,
-    height: 48,
-    borderRadius: 16,
+    height: 52,
+    borderRadius: 18,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
