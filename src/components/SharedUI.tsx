@@ -785,8 +785,8 @@ export function TxRow({
             ? "••••"
             : `${isPositive ? "+" : "-"} ${money(Math.abs(item.amount))}`}
         </Text>
-        <Text style={[styles.txDate, { color: theme.muted }]}>
-          {dateLabel ?? item.date.split(",")[0]}
+        <Text style={[styles.txDate, { color: theme.muted }]} numberOfLines={1}>
+          {dateLabel ?? item.date.replace(/,\s*/, " · ")}
         </Text>
       </View>
     </ScalePressable>
