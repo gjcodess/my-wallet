@@ -108,7 +108,9 @@ import {
 import { SheetModal } from "./src/components/SheetModal";
 import { AppLockModal, AppLockMode } from "./src/components/AppLockModal";
 import { AboutPage, AboutPitakaModal } from "./src/components/AboutPitakaModal";
+import { AiAssistantModal } from "./src/components/AiAssistantModal";
 import { formatActivityDateLabel } from "./src/components/DateTimePicker";
+import type { ParsedTransactionDraft } from "./src/lib/aiParser";
 import { LaunchIntro } from "./src/components/LaunchIntro";
 import { OnboardingSlides } from "./src/components/OnboardingSlides";
 import { HomeSkeleton } from "./src/components/HomeSkeleton";
@@ -206,6 +208,7 @@ export default function App() {
   const [aboutPage, setAboutPage] = useState<AboutPage | null>(null);
   const [payLaterAccounts, setPayLaterAccounts] = useState<PayLaterAccount[]>([]);
   const [payLaterOpen, setPayLaterOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [appLockPin, setAppLockPin] = useState<string | null>(null);
   const [biometricsSupported, setBiometricsSupported] = useState(false);
   const [biometricsEnabled, setBiometricsEnabled] = useState(false);
@@ -803,6 +806,81 @@ export default function App() {
     },
     [payLaterAccounts, persistPayLaterAccounts]
   );
+
+  const handleSaveAiBatch = useCallback((items: ParsedTransactionDraft[]) => {
+    if (!items.length) return;
+    const nowIso = new Date().toISOString();
+    const deltas = new Map<number, number>();
+    const newRecords: ActivityItem[] = [];
+    const baseMaxId = activitiesRef.current.reduce(
+      (max, a) => (a.id > max ? a.id : max),
+      0
+    );
+    const stamp = Date.now();
+
+    items.forEach((draft, idx) => {
+      const src = walletsRef.current.find((w) => w.id === draft.walletId);
+      if (!src) return;
+      if (draft.type === "transfer") {
+        const dest = walletsRef.current.find((w) => w.id === draft.destWalletId);
+        if (!dest || dest.id === src.id) return;
+        deltas.set(src.id, (deltas.get(src.id) ?? 0) - draft.amount);
+        deltas.set(dest.id, (deltas.get(dest.id) ?? 0) + draft.amount);
+        newRecords.push({
+          id: Math.max(stamp, baseMaxId + 1) + idx,
+          localId: `tx-ai-${stamp}-${idx}`,
+          walletLocalId: getWalletLocalId(src),
+          destWalletLocalId: getWalletLocalId(dest),
+          title: draft.title || `${src.name} to ${dest.name}`,
+          wallet: src.name,
+          date: formatActivityDateLabel(new Date(draft.occurredAt)),
+          amount: -draft.amount,
+          icon: "swap",
+          kind: "Transfer",
+          occurredAt: draft.occurredAt,
+          updatedAt: nowIso,
+          synced: false,
+        });
+      } else {
+        const signed = draft.type === "income" ? draft.amount : -draft.amount;
+        deltas.set(src.id, (deltas.get(src.id) ?? 0) + signed);
+        newRecords.push({
+          id: Math.max(stamp, baseMaxId + 1) + idx,
+          localId: `tx-ai-${stamp}-${idx}`,
+          walletLocalId: getWalletLocalId(src),
+          title: draft.title || draft.category,
+          wallet: src.name,
+          date: formatActivityDateLabel(new Date(draft.occurredAt)),
+          amount: signed,
+          icon: draft.icon,
+          kind: draft.category,
+          occurredAt: draft.occurredAt,
+          updatedAt: nowIso,
+          synced: false,
+        });
+      }
+    });
+
+    if (!newRecords.length) return;
+    const nextWallets = walletsRef.current.map((w) => {
+      const delta = deltas.get(w.id);
+      return delta
+        ? { ...w, balance: Number((w.balance + delta).toFixed(2)), updatedAt: nowIso, synced: false }
+        : w;
+    });
+    walletsRef.current = nextWallets;
+    setWallets(nextWallets);
+
+    const nextActivities = [...newRecords, ...activitiesRef.current];
+    activitiesRef.current = nextActivities;
+    setActivityItems(nextActivities);
+
+    setToast(
+      newRecords.length === 1
+        ? `Saved "${newRecords[0].title}"`
+        : `Saved ${newRecords.length} transactions`
+    );
+  }, []);
 
   const handleTogglePayLaterPaid = useCallback(
     (id: string) => {
@@ -1863,6 +1941,10 @@ export default function App() {
             handleCloseSheet();
           }}
           onClose={handleCloseSheet}
+          onOpenAi={() => {
+            handleCloseSheet();
+            setAiModalOpen(true);
+          }}
           onSwitchSheet={handleSwitchSheet}
           onDone={handleSheetDone}
           profile={profile}
@@ -2172,6 +2254,13 @@ export default function App() {
         theme={theme}
         onSave={handleSaveHomeSections}
         onClose={() => setCustomizeHomeOpen(false)}
+      />
+      <AiAssistantModal
+        visible={aiModalOpen}
+        wallets={wallets}
+        theme={theme}
+        onSaveBatch={handleSaveAiBatch}
+        onClose={() => setAiModalOpen(false)}
       />
       <PayLaterModal
         visible={payLaterOpen}

@@ -97,11 +97,15 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     body: "Camera and Photo Library access are requested only when you choose to attach a receipt photo to a transaction; images stay saved locally on your device. Notification permission is used solely for your local bill and schedule reminders. Biometric unlock is handled entirely by your device's OS—Pitaka never sees or stores raw fingerprint or Face ID data.",
   },
   {
-    heading: "4. Backups & Full Data Control",
+    heading: "4. Optional AI Quick Log",
+    body: "Pitaka works completely offline by default. When you explicitly tap Parse with AI in AI Quick Log, only the short text you typed—along with your wallet names, category names, and current local date/time—is sent securely over HTTPS to extract structured transaction drafts. Your wallet balances, account numbers, receipt photos, and transaction history are never sent.",
+  },
+  {
+    heading: "5. Backups & Full Data Control",
     body: "When you export a JSON backup, the file is generated locally and shared only where you choose. You can delete individual records or permanently wipe all local data at any time from Settings → Erase all data.",
   },
   {
-    heading: "5. Policy Updates",
+    heading: "6. Policy Updates",
     body: "If future versions introduce optional cloud sync or new permissions, this Data Privacy Policy will be updated clearly inside the app before any change takes effect.",
   },
 ];

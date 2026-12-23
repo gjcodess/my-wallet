@@ -132,6 +132,7 @@ export function SheetModal({
   onNavigateTab,
   onSelectCategory,
   onClose: onCloseProp,
+  onOpenAi,
   onSwitchSheet,
   onDone: onDoneProp,
   profile,
@@ -175,6 +176,7 @@ export function SheetModal({
   onNavigateTab?: (tab: Tab) => void;
   onSelectCategory?: (category: string) => void;
   onClose: () => void;
+  onOpenAi?: () => void;
   onSwitchSheet?: (nextType: Exclude<Sheet, null>, wallet?: Wallet) => void;
   onDone: (message: string) => void;
   profile: UserProfile;
@@ -1499,6 +1501,46 @@ export function SheetModal({
                     size={17}
                     color={current.isHidden ? "#ffffff" : theme.leather.accent}
                   />
+                </Pressable>
+              ) : isEntrySheet &&
+                entryStep === (scheduledEntry ? 1 : 0) &&
+                !scheduledEntry &&
+                !managingFavorites &&
+                !favoriteDraft &&
+                onOpenAi ? (
+                <Pressable
+                  onPress={() => closeWith(onOpenAi)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Open AI Quick Log"
+                  style={({ pressed }) => [
+                    {
+                      height: 36,
+                      paddingHorizontal: 12,
+                      borderRadius: 18,
+                      borderWidth: 1,
+                      borderColor: theme.leather.edge,
+                      backgroundColor: theme.leather.edge,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                      overflow: "hidden",
+                      transform: [{ scale: pressed ? 0.94 : 1 }],
+                    },
+                    cardShadow(theme.dark),
+                  ]}
+                >
+                  <DarkLeatherSurface theme={theme} radius={18} />
+                  <Icon name="sparkles" size={14} color="#ffffff" />
+                  <Text
+                    style={{
+                      color: "#ffffff",
+                      fontFamily: "Poppins_700Bold",
+                      fontSize: 12,
+                      includeFontPadding: false,
+                    }}
+                  >
+                    AI
+                  </Text>
                 </Pressable>
               ) : (isEntrySheet &&
                   entryStep > (scheduledEntry ? 1 : 0) &&

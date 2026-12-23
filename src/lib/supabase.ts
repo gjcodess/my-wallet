@@ -4,11 +4,11 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
 const supabaseUrl =
-  process.env.EXPO_PUBLIC_SUPABASE_URL || "https://ueshbxbydeuoqpmqcxkq.supabase.co";
+  process.env.EXPO_PUBLIC_SUPABASE_URL || "https://tpgwjpeqgoqveusjkmpw.supabase.co";
 const supabaseKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
-  "sb_publishable_GsuQ3R9IdqTL7aLEB4NZUw_kUh8iqDL";
+  "sb_publishable_SMCpwgaWmMiAO7Zy9fS_Dg_KZnyCeLD";
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
