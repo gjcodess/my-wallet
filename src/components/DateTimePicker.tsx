@@ -132,14 +132,6 @@ export const DateTimePickerField = React.memo(function DateTimePickerField({
     setExpanded((prev) => !prev);
   };
 
-  const setQuickDay = (offsetDays: number) => {
-    const base = new Date();
-    const next = new Date(value);
-    next.setFullYear(base.getFullYear(), base.getMonth(), base.getDate() + offsetDays);
-    setViewMonth({ year: next.getFullYear(), month: next.getMonth() });
-    onChange(next);
-  };
-
   const selectDay = (day: number) => {
     const next = new Date(value);
     next.setFullYear(viewMonth.year, viewMonth.month, day);
@@ -177,11 +169,6 @@ export const DateTimePickerField = React.memo(function DateTimePickerField({
     next.setHours(pm ? h24 + 12 : h24 - 12);
     onChange(next);
   };
-
-  const yesterdayDate = new Date(today);
-  yesterdayDate.setDate(today.getDate() - 1);
-  const tomorrowDate = new Date(today);
-  tomorrowDate.setDate(today.getDate() + 1);
 
   return (
     <View style={styles.container}>
@@ -255,46 +242,6 @@ export const DateTimePickerField = React.memo(function DateTimePickerField({
           ]}
         >
           <LightLeatherSurface theme={theme} radius={20} />
-
-          {/* Quick Day Chips */}
-          <View style={styles.quickRow}>
-            {[
-              { label: "Yesterday", offset: -1, ref: yesterdayDate },
-              { label: "Today", offset: 0, ref: today },
-              { label: "Tomorrow", offset: 1, ref: tomorrowDate },
-            ].map((item) => {
-              const active = isSameDay(value, item.ref);
-              return (
-                <Pressable
-                  key={item.label}
-                  onPress={() => setQuickDay(item.offset)}
-                  style={({ pressed }) => [
-                    styles.quickChip,
-                    {
-                      overflow: "hidden",
-                      borderColor: active
-                        ? theme.leather.edge
-                        : hexToRgba(theme.leather.accent, 0.22),
-                      backgroundColor: active ? theme.leather.edge : theme.page,
-                      transform: [{ scale: pressed ? 0.96 : 1 }],
-                    },
-                  ]}
-                >
-                  {active ? (
-                    <DarkLeatherSurface theme={theme} radius={12} />
-                  ) : null}
-                  <Text
-                    style={[
-                      styles.quickChipText,
-                      { color: active ? "#ffffff" : theme.ink },
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
 
           {/* Month Header */}
           <View style={styles.monthHeader}>
@@ -587,23 +534,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 14,
     gap: 10,
-  },
-  quickRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  quickChip: {
-    flex: 1,
-    height: 34,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickChipText: {
-    fontFamily: "Poppins_700Bold",
-    fontSize: 11.5,
-    includeFontPadding: false,
   },
   monthHeader: {
     flexDirection: "row",
