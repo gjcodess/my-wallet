@@ -6,6 +6,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -68,6 +69,31 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
   const sheetAnim = useRef(new Animated.Value(0)).current;
   const closingRef = useRef(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
+  const rootRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const [androidKeyboardPad, setAndroidKeyboardPad] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== "android" || !renderedVisible) {
+      setAndroidKeyboardPad(0);
+      return;
+    }
+    const showSub = Keyboard.addListener("keyboardDidShow", (e) => {
+      const kbTop = e.endCoordinates.screenY;
+      requestAnimationFrame(() => {
+        rootRef.current?.measureInWindow((_x, y, _w, h) => {
+          const overlap = Math.max(0, y + h - kbTop);
+          setAndroidKeyboardPad(overlap > 4 ? overlap : 0);
+        });
+      });
+    });
+    const hideSub = Keyboard.addListener("keyboardDidHide", () => {
+      setAndroidKeyboardPad(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [renderedVisible]);
 
   useEffect(() => {
     if (visible) {
@@ -188,7 +214,7 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
       statusBarTranslucent
       onRequestClose={dismiss}
     >
-      <View style={styles.overlay}>
+      <View ref={rootRef} style={styles.overlay}>
         <Animated.View
           pointerEvents="none"
           style={[
@@ -200,8 +226,15 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
           ]}
         />
         <KeyboardAvoidingView
-          style={[styles.root, { paddingTop: insets.top }]}
-          behavior="padding"
+          style={[
+            styles.root,
+            {
+              paddingTop: insets.top,
+              paddingBottom:
+                Platform.OS === "android" ? androidKeyboardPad : 0,
+            },
+          ]}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} />
           <Animated.View
@@ -210,7 +243,8 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
               styles.sheet,
               {
                 backgroundColor: theme.page,
-                paddingBottom: Math.max(20, insets.bottom + 8),
+                paddingBottom:
+                  androidKeyboardPad > 0 ? 12 : Math.max(20, insets.bottom + 8),
                 transform: [
                   {
                     translateY: sheetAnim.interpolate({
@@ -837,6 +871,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 15,
     gap: 8,
+    flexShrink: 0,
   },
   fieldLabel: {
     fontFamily: "Poppins_600SemiBold",
