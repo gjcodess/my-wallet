@@ -3,7 +3,23 @@ import {
   INCOME_CATEGORIES,
   type Wallet,
 } from "../types/wallet";
-import { supabase } from "./supabase";
+import { supabase, supabaseUrl } from "./supabase";
+
+export async function checkAiConnection(timeoutMs = 2500): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(`${supabaseUrl}/functions/v1/parse-transactions`, {
+      method: "OPTIONS",
+      signal: controller.signal,
+    });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export type ParsedTransactionDraft = {
   tempId: string;

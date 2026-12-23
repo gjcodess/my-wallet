@@ -501,21 +501,12 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
                               ) : null}
                             </Pressable>
 
-                            <View style={styles.draftMain}>
-                              <Text
-                                style={[styles.draftTitle, { color: theme.ink }]}
-                                numberOfLines={1}
-                              >
-                                {item.title}
-                              </Text>
-                              <Text
-                                style={[styles.draftMeta, { color: theme.muted }]}
-                                numberOfLines={1}
-                              >
-                                {badgeLabel} · {item.category} ·{" "}
-                                {formatActivityDateLabel(new Date(item.occurredAt))}
-                              </Text>
-                            </View>
+                            <Text
+                              style={[styles.draftTitle, { color: theme.ink, flex: 1 }]}
+                              numberOfLines={1}
+                            >
+                              {item.title}
+                            </Text>
 
                             <Text style={[styles.draftAmount, { color: amountColor }]}>
                               {prefix}
@@ -530,6 +521,21 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
                             >
                               <Icon name="close" size={14} color={theme.muted} />
                             </Pressable>
+                          </View>
+
+                          <View style={styles.draftMetaRow}>
+                            <Text
+                              style={[styles.draftMeta, { color: theme.muted, flex: 1 }]}
+                              numberOfLines={1}
+                            >
+                              {badgeLabel} · {item.category}
+                            </Text>
+                            <Text
+                              style={[styles.draftMeta, { color: theme.muted }]}
+                              numberOfLines={1}
+                            >
+                              {formatActivityDateLabel(new Date(item.occurredAt))}
+                            </Text>
                           </View>
 
                           {/* Wallet row */}
@@ -974,9 +980,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  draftMain: {
-    flex: 1,
-    gap: 2,
+  draftMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: -2,
   },
   draftTitle: {
     fontFamily: "Poppins_700Bold",
@@ -1008,10 +1017,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   miniChip: {
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   miniChipText: {
     fontFamily: "Poppins_700Bold",

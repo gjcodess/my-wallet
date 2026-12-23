@@ -110,7 +110,10 @@ import { AppLockModal, AppLockMode } from "./src/components/AppLockModal";
 import { AboutPage, AboutPitakaModal } from "./src/components/AboutPitakaModal";
 import { AiAssistantModal } from "./src/components/AiAssistantModal";
 import { formatActivityDateLabel } from "./src/components/DateTimePicker";
-import type { ParsedTransactionDraft } from "./src/lib/aiParser";
+import {
+  checkAiConnection,
+  type ParsedTransactionDraft,
+} from "./src/lib/aiParser";
 import { LaunchIntro } from "./src/components/LaunchIntro";
 import { OnboardingSlides } from "./src/components/OnboardingSlides";
 import { HomeSkeleton } from "./src/components/HomeSkeleton";
@@ -209,6 +212,7 @@ export default function App() {
   const [payLaterAccounts, setPayLaterAccounts] = useState<PayLaterAccount[]>([]);
   const [payLaterOpen, setPayLaterOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiOfflineOpen, setAiOfflineOpen] = useState(false);
   const [appLockPin, setAppLockPin] = useState<string | null>(null);
   const [biometricsSupported, setBiometricsSupported] = useState(false);
   const [biometricsEnabled, setBiometricsEnabled] = useState(false);
@@ -806,6 +810,16 @@ export default function App() {
     },
     [payLaterAccounts, persistPayLaterAccounts]
   );
+
+  const handleOpenAi = useCallback(async () => {
+    const online = await checkAiConnection();
+    if (online) {
+      setAiOfflineOpen(false);
+      setAiModalOpen(true);
+    } else {
+      setAiOfflineOpen(true);
+    }
+  }, []);
 
   const handleSaveAiBatch = useCallback((items: ParsedTransactionDraft[]) => {
     if (!items.length) return;
@@ -1943,7 +1957,7 @@ export default function App() {
           onClose={handleCloseSheet}
           onOpenAi={() => {
             handleCloseSheet();
-            setAiModalOpen(true);
+            void handleOpenAi();
           }}
           onSwitchSheet={handleSwitchSheet}
           onDone={handleSheetDone}
@@ -2261,6 +2275,21 @@ export default function App() {
         theme={theme}
         onSaveBatch={handleSaveAiBatch}
         onClose={() => setAiModalOpen(false)}
+      />
+      <ConfirmBottomSheet
+        visible={aiOfflineOpen}
+        icon="wifi-off"
+        title="No internet connection"
+        message="AI Quick Log needs an active internet connection to parse your message. You can still log transactions manually offline."
+        confirmLabel="Try again"
+        cancelLabel="Close"
+        onConfirm={() => {
+          void handleOpenAi();
+        }}
+        onCancel={() => {
+          setAiOfflineOpen(false);
+        }}
+        theme={theme}
       />
       <PayLaterModal
         visible={payLaterOpen}

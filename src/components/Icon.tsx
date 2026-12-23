@@ -280,6 +280,16 @@ export function Icon({
             <Circle cx="12" cy="19.5" r="1" fill={color} />
           </>
         );
+      case "wifi-off":
+        return (
+          <>
+            <Path d="m3 3 18 18" />
+            <Path d="M3.5 9.5a12.5 12.5 0 0 1 6.2-2.7M14.6 7a12.5 12.5 0 0 1 5.9 2.5" />
+            <Path d="M6.8 13a8 8 0 0 1 3.7-1.9M14.9 11.4a8 8 0 0 1 2.3 1.6" />
+            <Path d="M10.1 16.5a3.5 3.5 0 0 1 3.8 0" />
+            <Circle cx="12" cy="19.5" r="1" fill={color} />
+          </>
+        );
       case "film":
         return (
           <>
