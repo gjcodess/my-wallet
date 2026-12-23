@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string-array name="expo_widgets_names">
+    <item>QuickLogWidget</item>
+    <item>MonthlyPulseWidget</item>
+  </string-array>
+  <string name="quick_log_widget_display_name">Pitaka Quick Log</string>
+  <string name="quick_log_widget_description">See available funds and jump straight into + Log or AI Quick Log.</string>
+  <string name="monthly_pulse_widget_display_name">Pitaka Pulse &amp; Budget</string>
+  <string name="monthly_pulse_widget_description">Track spent today, monthly net, and your spending budget progress.</string>
+</resources>

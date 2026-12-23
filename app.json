@@ -2,6 +2,7 @@
   "expo": {
     "name": "Pitaka",
     "slug": "my-wallet",
+    "scheme": "pitaka",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -40,7 +41,41 @@
           "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to unlock your wallets."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "QuickLogWidget",
+              "displayName": "Pitaka Quick Log",
+              "description": "See available funds and jump straight into + Log or AI Quick Log.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              }
+            },
+            {
+              "name": "MonthlyPulseWidget",
+              "displayName": "Pitaka Pulse & Budget",
+              "description": "Track spent today, monthly net, and your spending budget progress.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              }
+            }
+          ]
+        }
+      ]
     ]
   }
 }

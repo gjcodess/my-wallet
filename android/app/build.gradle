@@ -87,6 +87,12 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
+    externalNativeBuild {
+        cmake {
+            version "3.31.6"
+        }
+    }
+
     namespace 'com.justinsantos.mywallet'
     defaultConfig {
         applicationId 'com.justinsantos.mywallet'
@@ -96,17 +102,6 @@ android {
         versionName "1.0.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
-
-        externalNativeBuild {
-            cmake {
-                arguments "-DCMAKE_OBJECT_PATH_MAX=200"
-            }
-        }
-    }
-    externalNativeBuild {
-        cmake {
-            buildStagingDirectory file("${rootProject.rootDir.toPath().root}mw_cxx")
-        }
     }
     signingConfigs {
         debug {

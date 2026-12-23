@@ -4,6 +4,7 @@ import {
   AppState,
   BackHandler,
   Easing,
+  Linking,
   Modal,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -114,6 +115,7 @@ import {
   checkAiConnection,
   type ParsedTransactionDraft,
 } from "./src/lib/aiParser";
+import { syncHomeWidgets } from "./src/widgets/widgetSync";
 import { LaunchIntro } from "./src/components/LaunchIntro";
 import { OnboardingSlides } from "./src/components/OnboardingSlides";
 import { HomeSkeleton } from "./src/components/HomeSkeleton";
@@ -693,6 +695,27 @@ export default function App() {
     if (dbReady) saveSettingToSQLite("leather_finish", leatherFinish).catch(() => {});
   }, [leatherFinish, dbReady]);
 
+  // Keep Android home screen widgets in sync with balances, pulse, and privacy state
+  useEffect(() => {
+    if (!dbReady) return;
+    syncHomeWidgets({
+      wallets: visibleWallets,
+      activities: visibleActivities,
+      monthlyBudget,
+      hidden,
+      isLocked,
+      leather: theme.leather,
+    });
+  }, [
+    dbReady,
+    visibleWallets,
+    visibleActivities,
+    monthlyBudget,
+    hidden,
+    isLocked,
+    theme.leather,
+  ]);
+
   // 2. Local JSON backup, restore & erase handlers
   const handleConfirmExportBackup = useCallback(async () => {
     setConfirmExportOpen(false);
@@ -943,6 +966,51 @@ export default function App() {
     setSheetWalletId(wallet ? wallet.id : null);
     setSheet(next);
   }, []);
+
+  // Handle widget deep links (pitaka://log, pitaka://ai, pitaka://budget, pitaka://home)
+  const pendingDeepLinkRef = useRef<string | null>(null);
+  const dispatchDeepLink = useCallback(
+    (url: string | null) => {
+      if (!url || !url.startsWith("pitaka://")) return;
+      const route = url.slice("pitaka://".length).split("?")[0].replace(/\/+$/, "");
+      if (route === "log") {
+        handleTabChange("home");
+        openSheet("entry");
+      } else if (route === "ai") {
+        handleTabChange("home");
+        void handleOpenAi();
+      } else if (route === "budget") {
+        handleTabChange("home");
+        openSheet("budget");
+      } else if (route === "home") {
+        handleTabChange("home");
+      }
+    },
+    [handleOpenAi, handleTabChange, openSheet]
+  );
+
+  useEffect(() => {
+    const queueOrRun = (url: string | null | undefined) => {
+      if (!url || !url.startsWith("pitaka://")) return;
+      if (!dbReady || isLocked) {
+        pendingDeepLinkRef.current = url;
+        return;
+      }
+      dispatchDeepLink(url);
+    };
+
+    Linking.getInitialURL().then(queueOrRun).catch(() => {});
+    const sub = Linking.addEventListener("url", ({ url }) => queueOrRun(url));
+    return () => sub.remove();
+  }, [dbReady, isLocked, dispatchDeepLink]);
+
+  useEffect(() => {
+    if (dbReady && !isLocked && pendingDeepLinkRef.current) {
+      const nextUrl = pendingDeepLinkRef.current;
+      pendingDeepLinkRef.current = null;
+      dispatchDeepLink(nextUrl);
+    }
+  }, [dbReady, isLocked, dispatchDeepLink]);
 
   const handleOpenSearch = useCallback(
     () => openSheet("search"),
