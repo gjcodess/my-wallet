@@ -245,14 +245,22 @@ export default function App() {
     [wallets]
   );
 
+  const sortedActivities = useMemo(
+    () =>
+      [...activityItems].sort(
+        (a, b) => getActivityDate(b).getTime() - getActivityDate(a).getTime()
+      ),
+    [activityItems]
+  );
+
   const visibleActivities = useMemo(
     () =>
       hiddenWallets.length === 0
-        ? activityItems
-        : activityItems.filter((item) =>
+        ? sortedActivities
+        : sortedActivities.filter((item) =>
             isActivityIncludedWithWallets(item, visibleWallets, hiddenWallets)
           ),
-    [activityItems, visibleWallets, hiddenWallets]
+    [sortedActivities, visibleWallets, hiddenWallets]
   );
 
   const total = useMemo(
@@ -1542,7 +1550,7 @@ export default function App() {
                     node: (
                       <ActivityScreen
                         mode="transactions"
-                        activities={activityItems}
+                        activities={sortedActivities}
                         wallets={wallets}
                         hidden={hidden}
                         onToggleHidden={handleToggleHidden}
@@ -1741,7 +1749,7 @@ export default function App() {
             >
               <WalletDetailScreen
                 wallet={selected}
-                activities={activityItems}
+                activities={sortedActivities}
                 hidden={hidden}
                 onBack={handleCloseWalletDetail}
                 onUpdate={() => openSheet("update", selected)}
@@ -1817,7 +1825,7 @@ export default function App() {
             : sheet === "schedule" || sheet === "category-budget" || sheet === "favorite" ? sheet : "sheet"}
           type={sheet}
           wallets={wallets}
-          activities={activityItems}
+          activities={sortedActivities}
           selected={sheetWallet}
           activity={sheetActivity}
           schedules={dueSchedules}

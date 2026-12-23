@@ -328,40 +328,76 @@ const MONTH_INDEX: Record<string, number> = {
   dec: 11,
 };
 
-export function getActivityDate(
-  item: ActivityItem,
-  referenceDate: Date = new Date()
-): Date {
-  if (item.occurredAt) {
-    const parsed = new Date(item.occurredAt);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
-  }
-  const raw = item.date?.trim() || "";
+function parseTimeIntoDate(raw: string, base: Date): Date {
+  const timeMatch = /(\d{1,2}):(\d{2})\s*(am|pm)/i.exec(raw);
+  if (!timeMatch) return base;
+  let hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  const isPM = timeMatch[3].toLowerCase() === "pm";
+  if (isPM && hour < 12) hour += 12;
+  if (!isPM && hour === 12) hour = 0;
+  const d = new Date(base);
+  d.setHours(hour, minute, 0, 0);
+  return d;
+}
+
+function parseDateFromLabel(raw: string, referenceDate: Date): Date | null {
   const lower = raw.toLowerCase();
   if (lower.startsWith("today")) {
-    return new Date(referenceDate);
+    return parseTimeIntoDate(raw, new Date(referenceDate));
   }
   if (lower.startsWith("yesterday")) {
     const d = new Date(referenceDate);
     d.setDate(d.getDate() - 1);
-    return d;
+    return parseTimeIntoDate(raw, d);
   }
-  const match = /^([a-z]{3})\s+(\d{1,2})/i.exec(raw);
+  if (lower.startsWith("tomorrow")) {
+    const d = new Date(referenceDate);
+    d.setDate(d.getDate() + 1);
+    return parseTimeIntoDate(raw, d);
+  }
+  const match = /^([a-z]{3})\s+(\d{1,2})(?:,\s*(\d{4}))?/i.exec(raw);
   if (match) {
     const month = MONTH_INDEX[match[1].toLowerCase()];
     const day = Number(match[2]);
     if (month !== undefined && day >= 1 && day <= 31) {
-      let year = referenceDate.getFullYear();
+      let year = match[3] ? Number(match[3]) : referenceDate.getFullYear();
       const candidate = new Date(year, month, day);
-      if (candidate.getTime() - referenceDate.getTime() > 86400000) {
+      if (!match[3] && candidate.getTime() - referenceDate.getTime() > 86400000) {
         year -= 1;
       }
-      return new Date(year, month, day);
+      return parseTimeIntoDate(raw, new Date(year, month, day));
     }
   }
-  return new Date(referenceDate);
+  return null;
+}
+
+export function getActivityDate(
+  item: ActivityItem,
+  referenceDate: Date = new Date()
+): Date {
+  const raw = item.date?.trim() || "";
+  const labelDate = raw ? parseDateFromLabel(raw, referenceDate) : null;
+
+  if (item.occurredAt) {
+    const parsed = new Date(item.occurredAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      // Guard against legacy seeded rows where occurredAt was saved as "now"
+      // for every row despite distinct date labels (e.g. "May 29, 10:06 AM").
+      if (
+        labelDate &&
+        (parsed.getFullYear() !== labelDate.getFullYear() ||
+          parsed.getMonth() !== labelDate.getMonth() ||
+          parsed.getDate() !== labelDate.getDate() ||
+          parsed.getHours() !== labelDate.getHours() ||
+          Math.abs(parsed.getMinutes() - labelDate.getMinutes()) >= 2)
+      ) {
+        return labelDate;
+      }
+      return parsed;
+    }
+  }
+  return labelDate ?? new Date(referenceDate);
 }
 
 export function isActivityIncludedWithWallets(
