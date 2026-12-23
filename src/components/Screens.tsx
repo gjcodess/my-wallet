@@ -537,7 +537,7 @@ export const HomeScreen = React.memo(function HomeScreen({
   }, []);
 
   const recentActivities = useMemo(
-    () => activities.slice(0, 5),
+    () => activities.slice(0, 8),
     [activities]
   );
 
@@ -770,7 +770,12 @@ export const HomeScreen = React.memo(function HomeScreen({
         />
       </StaggerReveal>
 
-      <Animated.View style={{ transform: [{ translateY: belowWalletTranslateY }] }}>
+      <Animated.View
+        style={{
+          marginBottom: -hingeOffset,
+          transform: [{ translateY: belowWalletTranslateY }],
+        }}
+      >
         {homeSections
           .filter((sec) => sec.visible)
           .map((sec) => {
