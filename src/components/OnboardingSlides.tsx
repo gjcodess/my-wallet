@@ -749,7 +749,7 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
 
   const onScroll = useRef(
     Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-      useNativeDriver: false,
+      useNativeDriver: true,
     })
   ).current;
 
@@ -950,9 +950,9 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
               idx * windowWidth,
               (idx + 1) * windowWidth,
             ];
-            const dotWidth = scrollX.interpolate({
+            const dotScaleX = scrollX.interpolate({
               inputRange,
-              outputRange: [7, 24, 7],
+              outputRange: [0.55, 1.45, 0.55],
               extrapolate: "clamp",
             });
             const dotOpacity = scrollX.interpolate({
@@ -972,8 +972,9 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
                   style={[
                     styles.dot,
                     {
-                      width: dotWidth,
+                      width: 14,
                       opacity: dotOpacity,
+                      transform: [{ scaleX: dotScaleX }],
                       backgroundColor: theme.leather.accent,
                     },
                   ]}

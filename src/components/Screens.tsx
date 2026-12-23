@@ -1881,7 +1881,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       toValue: 1,
       duration: 420,
       easing: MOTION_EASE,
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     anim.start();
     return () => anim.stop();
@@ -2291,10 +2291,9 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                         style={[
                           styles.bar,
                           {
-                            height: barProgress.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: ["0%", `${b.inPct}%`],
-                            }),
+                            height: `${b.inPct}%`,
+                            transformOrigin: "bottom",
+                            transform: [{ scaleY: barProgress }],
                             backgroundColor: "#6ee7b7",
                           },
                         ]}
@@ -2303,10 +2302,9 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                         style={[
                           styles.bar,
                           {
-                            height: barProgress.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: ["0%", `${b.outPct}%`],
-                            }),
+                            height: `${b.outPct}%`,
+                            transformOrigin: "bottom",
+                            transform: [{ scaleY: barProgress }],
                             backgroundColor: "rgba(255, 255, 255, 0.88)",
                           },
                         ]}
