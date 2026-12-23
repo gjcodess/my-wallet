@@ -83,6 +83,357 @@ export function formatPickerHeader(date: Date): string {
   return `${dayStr} · ${timeStr}`;
 }
 
+export const DateTimePickerPanel = React.memo(function DateTimePickerPanel({
+  value,
+  onChange,
+  theme,
+}: {
+  value: Date;
+  onChange: (next: Date) => void;
+  theme: ThemeColors;
+}) {
+  const [viewMonth, setViewMonth] = useState(() => ({
+    year: value.getFullYear(),
+    month: value.getMonth(),
+  }));
+
+  const today = useMemo(() => new Date(), []);
+
+  const cells = useMemo(() => {
+    const first = new Date(viewMonth.year, viewMonth.month, 1);
+    const startWeekday = first.getDay();
+    const daysInMonth = new Date(
+      viewMonth.year,
+      viewMonth.month + 1,
+      0
+    ).getDate();
+    const out: (number | null)[] = [];
+    for (let i = 0; i < startWeekday; i++) out.push(null);
+    for (let d = 1; d <= daysInMonth; d++) out.push(d);
+    while (out.length % 7 !== 0) out.push(null);
+    return out;
+  }, [viewMonth.year, viewMonth.month]);
+
+  const rows = useMemo(() => {
+    const out: (number | null)[][] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      out.push(cells.slice(i, i + 7));
+    }
+    return out;
+  }, [cells]);
+
+  const selectDay = (day: number) => {
+    const next = new Date(value);
+    next.setFullYear(viewMonth.year, viewMonth.month, day);
+    onChange(next);
+  };
+
+  const stepMonth = (delta: number) => {
+    setViewMonth((prev) => {
+      const d = new Date(prev.year, prev.month + delta, 1);
+      return { year: d.getFullYear(), month: d.getMonth() };
+    });
+  };
+
+  const h24 = value.getHours();
+  const isPM = h24 >= 12;
+  const h12 = h24 % 12 || 12;
+  const minute = value.getMinutes();
+
+  const adjustHour = (delta: number) => {
+    const next = new Date(value);
+    next.setHours((next.getHours() + delta + 24) % 24);
+    onChange(next);
+  };
+
+  const adjustMinute = (delta: number) => {
+    const next = new Date(value);
+    const total = (next.getMinutes() + delta + 60) % 60;
+    next.setMinutes(total);
+    onChange(next);
+  };
+
+  const setMeridiem = (pm: boolean) => {
+    if (pm === isPM) return;
+    const next = new Date(value);
+    next.setHours(pm ? h24 + 12 : h24 - 12);
+    onChange(next);
+  };
+
+  return (
+    <View style={{ gap: 12 }}>
+      {/* Selected Date & Time Readout */}
+      <View
+        style={[
+          styles.summaryRow,
+          {
+            overflow: "hidden",
+            backgroundColor: theme.leather.colors[1],
+            borderColor: theme.leather.edge,
+          },
+          cardShadow(theme.dark),
+        ]}
+      >
+        <DarkLeatherSurface theme={theme} radius={18} />
+        <View
+          style={[
+            styles.iconBadge,
+            { backgroundColor: "rgba(255,255,255,0.14)" },
+          ]}
+        >
+          <Icon name="calendar" size={16} color="#ffffff" />
+        </View>
+        <View style={styles.summaryText}>
+          <Text style={[styles.label, { color: "rgba(255,255,255,0.72)" }]}>
+            Selected date & time
+          </Text>
+          <Text
+            style={[styles.valueText, { color: "#ffffff" }]}
+            numberOfLines={1}
+          >
+            {formatPickerHeader(value)}
+          </Text>
+        </View>
+      </View>
+
+      {/* Always-open Calendar + Time Card */}
+      <View
+        style={[
+          styles.panel,
+          {
+            overflow: "hidden",
+            backgroundColor: theme.card,
+            borderColor: hexToRgba(theme.leather.accent, 0.24),
+          },
+          cardShadow(theme.dark),
+        ]}
+      >
+        <LightLeatherSurface theme={theme} radius={20} />
+
+        <View style={styles.monthHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+            hitSlop={8}
+            onPress={() => stepMonth(-1)}
+            style={[
+              styles.monthArrow,
+              { borderColor: hexToRgba(theme.leather.accent, 0.2) },
+            ]}
+          >
+            <Icon name="back" size={14} color={theme.ink} />
+          </Pressable>
+          <Text style={[styles.monthTitle, { color: theme.ink }]}>
+            {MONTHS[viewMonth.month]} {viewMonth.year}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+            hitSlop={8}
+            onPress={() => stepMonth(1)}
+            style={[
+              styles.monthArrow,
+              { borderColor: hexToRgba(theme.leather.accent, 0.2) },
+            ]}
+          >
+            <Icon name="chevron" size={14} color={theme.ink} />
+          </Pressable>
+        </View>
+
+        <View style={styles.weekRow}>
+          {WEEKDAYS.map((wd) => (
+            <Text key={wd} style={[styles.weekdayText, { color: theme.muted }]}>
+              {wd}
+            </Text>
+          ))}
+        </View>
+
+        <View style={styles.calGrid}>
+          {rows.map((row, rIdx) => (
+            <View key={rIdx} style={styles.calRow}>
+              {row.map((day, cIdx) => {
+                if (day === null) {
+                  return <View key={cIdx} style={styles.dayCell} />;
+                }
+                const cellDate = new Date(viewMonth.year, viewMonth.month, day);
+                const selected = isSameDay(cellDate, value);
+                const isToday = isSameDay(cellDate, today);
+                return (
+                  <Pressable
+                    key={cIdx}
+                    onPress={() => selectDay(day)}
+                    style={[
+                      styles.dayCell,
+                      {
+                        overflow: "hidden",
+                        backgroundColor: selected
+                          ? theme.leather.edge
+                          : "transparent",
+                        borderColor:
+                          isToday && !selected
+                            ? hexToRgba(theme.leather.accent, 0.5)
+                            : "transparent",
+                        borderWidth: isToday && !selected ? 1 : 0,
+                      },
+                    ]}
+                  >
+                    {selected ? (
+                      <DarkLeatherSurface theme={theme} radius={11} />
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.dayText,
+                        {
+                          color: selected
+                            ? "#ffffff"
+                            : isToday
+                              ? theme.leather.accent
+                              : theme.ink,
+                          fontFamily:
+                            selected || isToday
+                              ? "Poppins_700Bold"
+                              : "Poppins_500Medium",
+                        },
+                      ]}
+                    >
+                      {day}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+
+        <View
+          style={[
+            styles.divider,
+            { backgroundColor: hexToRgba(theme.leather.accent, 0.14) },
+          ]}
+        />
+
+        <View style={styles.timeRow}>
+          <Text style={[styles.timeSectionLabel, { color: theme.muted }]}>
+            Time
+          </Text>
+          <View style={styles.timeControls}>
+            <View
+              style={[
+                styles.stepperBox,
+                {
+                  backgroundColor: theme.page,
+                  borderColor: hexToRgba(theme.leather.accent, 0.2),
+                },
+              ]}
+            >
+              <Pressable
+                accessibilityLabel="Decrease hour"
+                hitSlop={6}
+                onPress={() => adjustHour(-1)}
+                style={styles.stepBtn}
+              >
+                <Text style={[styles.stepBtnText, { color: theme.ink }]}>
+                  −
+                </Text>
+              </Pressable>
+              <Text style={[styles.timeValue, { color: theme.ink }]}>
+                {String(h12).padStart(2, "0")}
+              </Text>
+              <Pressable
+                accessibilityLabel="Increase hour"
+                hitSlop={6}
+                onPress={() => adjustHour(1)}
+                style={styles.stepBtn}
+              >
+                <Text style={[styles.stepBtnText, { color: theme.ink }]}>
+                  +
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={[styles.colon, { color: theme.ink }]}>:</Text>
+
+            <View
+              style={[
+                styles.stepperBox,
+                {
+                  backgroundColor: theme.page,
+                  borderColor: hexToRgba(theme.leather.accent, 0.2),
+                },
+              ]}
+            >
+              <Pressable
+                accessibilityLabel="Decrease minute"
+                hitSlop={6}
+                onPress={() => adjustMinute(-1)}
+                style={styles.stepBtn}
+              >
+                <Text style={[styles.stepBtnText, { color: theme.ink }]}>
+                  −
+                </Text>
+              </Pressable>
+              <Text style={[styles.timeValue, { color: theme.ink }]}>
+                {String(minute).padStart(2, "0")}
+              </Text>
+              <Pressable
+                accessibilityLabel="Increase minute"
+                hitSlop={6}
+                onPress={() => adjustMinute(1)}
+                style={styles.stepBtn}
+              >
+                <Text style={[styles.stepBtnText, { color: theme.ink }]}>
+                  +
+                </Text>
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.ampmTrack,
+                {
+                  backgroundColor: theme.page,
+                  borderColor: hexToRgba(theme.leather.accent, 0.2),
+                },
+              ]}
+            >
+              {(["AM", "PM"] as const).map((period) => {
+                const active = (period === "PM") === isPM;
+                return (
+                  <Pressable
+                    key={period}
+                    onPress={() => setMeridiem(period === "PM")}
+                    style={[
+                      styles.ampmBtn,
+                      {
+                        overflow: "hidden",
+                        backgroundColor: active
+                          ? theme.leather.edge
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    {active ? (
+                      <DarkLeatherSurface theme={theme} radius={9} />
+                    ) : null}
+                    <Text
+                      style={[
+                        styles.ampmText,
+                        { color: active ? "#ffffff" : theme.ink },
+                      ]}
+                    >
+                      {period}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+});
+
 export const DateTimePickerField = React.memo(function DateTimePickerField({
   label = "Date & time",
   value,

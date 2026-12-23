@@ -21,7 +21,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Image as SvgImage } from "react-native-svg";
 import { AmountKeypad, formatAmountInput } from "./AmountKeypad";
 import {
-  DateTimePickerField,
+  DateTimePickerPanel,
   formatActivityDateLabel,
 } from "./DateTimePicker";
 import {
@@ -397,7 +397,7 @@ export function SheetModal({
 
   // Transaction Detail Edit / Delete states
   const [txEditing, setTxEditing] = useState(false);
-  const [txEditStep, setTxEditStep] = useState<1 | 2>(1);
+  const [txEditStep, setTxEditStep] = useState<1 | 2 | 3>(1);
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
   const [txDate, setTxDate] = useState<Date>(() => new Date());
@@ -1197,7 +1197,7 @@ export function SheetModal({
       const isTransferMode = entryType === "transfer";
       const transferPossible =
         wallets.length >= 2 && Boolean(sourceWallet && destWallet);
-      const totalSteps = isTransferMode ? 3 : 4;
+      const totalSteps = isTransferMode ? 4 : 5;
       const minStep = scheduledEntry ? 1 : 0;
       const currentStep = Math.min(entryStep, totalSteps - 1);
       const goEntry = (next: number) => {
@@ -1217,7 +1217,7 @@ export function SheetModal({
       if (currentStep === 1) {
         return {
           onBack: !scheduledEntry ? () => goEntry(0) : undefined,
-          primaryLabel: isTransferMode ? "Next: Review" : "Next: Wallet",
+          primaryLabel: isTransferMode ? "Next: Date & time" : "Next: Wallet",
           primaryIcon: "chevron",
           primaryDisabled: isTransferMode
             ? transferInvalid
@@ -1228,10 +1228,21 @@ export function SheetModal({
       if (!isTransferMode && currentStep === 2) {
         return {
           onBack: () => goEntry(1),
-          primaryLabel: "Next: Confirm",
+          primaryLabel: "Next: Date & time",
           primaryIcon: "chevron",
           primaryDisabled: entryInvalid,
           onPrimary: () => goEntry(3),
+        };
+      }
+      if (
+        (isTransferMode && currentStep === 2) ||
+        (!isTransferMode && currentStep === 3)
+      ) {
+        return {
+          onBack: () => goEntry(currentStep - 1),
+          primaryLabel: "Next: Confirm",
+          primaryIcon: "chevron",
+          onPrimary: () => goEntry(currentStep + 1),
         };
       }
       return {
@@ -1295,7 +1306,7 @@ export function SheetModal({
               setTxEditStep(1);
               setTxEditing(false);
             },
-            primaryLabel: "Continue",
+            primaryLabel: "Next: Date & time",
             primaryIcon: "chevron",
             primaryDisabled: step1Invalid,
             onPrimary: () => {
@@ -1305,11 +1316,27 @@ export function SheetModal({
             },
           };
         }
+        if (txEditStep === 2) {
+          return {
+            onBack: () => {
+              Keyboard.dismiss();
+              scrollToTop();
+              setTxEditStep(1);
+            },
+            primaryLabel: "Next: Amount",
+            primaryIcon: "chevron",
+            onPrimary: () => {
+              Keyboard.dismiss();
+              scrollToTop();
+              setTxEditStep(3);
+            },
+          };
+        }
         return {
           onBack: () => {
             Keyboard.dismiss();
             scrollToTop();
-            setTxEditStep(1);
+            setTxEditStep(2);
           },
           primaryLabel: "Save changes",
           primaryIcon: "check",
@@ -2906,8 +2933,8 @@ export function SheetModal({
               const isTransferMode = entryType === "transfer";
               const transferPossible = wallets.length >= 2 && Boolean(sourceWallet && destWallet);
               const steps = isTransferMode
-                ? (["Wallets", "Amount", "Confirm"] as const)
-                : (["Category", "Amount", "Wallet", "Confirm"] as const);
+                ? (["Wallets", "Amount", "Date & time", "Confirm"] as const)
+                : (["Category", "Amount", "Wallet", "Date & time", "Confirm"] as const);
               const minStep = scheduledEntry ? 1 : 0;
               const currentStep = Math.min(entryStep, steps.length - 1);
               const goStep = (next: number) => {
@@ -2917,9 +2944,12 @@ export function SheetModal({
               };
               const isAmountStep = currentStep === 1;
               const isWalletPickStep = !isTransferMode && currentStep === 2;
-              const isConfirmStep =
+              const isDateTimeStep =
                 (isTransferMode && currentStep === 2) ||
                 (!isTransferMode && currentStep === 3);
+              const isConfirmStep =
+                (isTransferMode && currentStep === 3) ||
+                (!isTransferMode && currentStep === 4);
               const entryAfterBalance =
                 entryWallet.balance +
                 (entryType === "expense" ? -1 : 1) * (entryValue || 0);
@@ -3790,6 +3820,16 @@ export function SheetModal({
                 )}
 
                 {/* ==================== CONFIRMATION STEP ==================== */}
+                {isDateTimeStep && (
+                  <View style={{ marginTop: 4 }}>
+                    <DateTimePickerPanel
+                      value={entryDate}
+                      onChange={setEntryDate}
+                      theme={theme}
+                    />
+                  </View>
+                )}
+
                 {isConfirmStep && (
                   <View>
                     <View
@@ -3903,6 +3943,14 @@ export function SheetModal({
                                 {money(entryWallet.balance)} → {money(entryAfterBalance)}
                               </Text>
                             </View>
+                            <View style={styles.confirmMetaRow}>
+                              <Text style={[styles.confirmMetaKey, { color: theme.leather.thread }]}>
+                                Date & time
+                              </Text>
+                              <Text style={styles.confirmMetaVal}>
+                                {formatActivityDateLabel(entryDate)}
+                              </Text>
+                            </View>
                           </>
                         )}
                       </View>
@@ -3937,12 +3985,6 @@ export function SheetModal({
                         style={[styles.entryNoteInput, { color: theme.ink }]}
                       />
                     </View>
-
-                    <DateTimePickerField
-                      value={entryDate}
-                      onChange={setEntryDate}
-                      theme={theme}
-                    />
 
                     <TransactionAttachmentsSection
                       attachments={entryAttachments}
@@ -4802,7 +4844,11 @@ export function SheetModal({
                             { color: theme.ink },
                           ]}
                         >
-                          {txEditStep === 1 ? "Details" : "Amount & note"}
+                          {txEditStep === 1
+                            ? "Details"
+                            : txEditStep === 2
+                              ? "Date & time"
+                              : "Amount & note"}
                         </Text>
                         <Text
                           style={[
@@ -4810,11 +4856,11 @@ export function SheetModal({
                             { color: theme.muted },
                           ]}
                         >
-                          Step {txEditStep} of 2
+                          Step {txEditStep} of 3
                         </Text>
                       </View>
                       <View style={{ flexDirection: "row", gap: 6 }}>
-                        {[1, 2].map((step) => {
+                        {[1, 2, 3].map((step) => {
                           const active = step <= txEditStep;
                           return (
                             <View
@@ -5073,6 +5119,12 @@ export function SheetModal({
                           </View>
                         ) : null}
                       </>
+                    ) : txEditStep === 2 ? (
+                      <DateTimePickerPanel
+                        value={txDate}
+                        onChange={setTxDate}
+                        theme={theme}
+                      />
                     ) : (
                       <>
                         <View
@@ -5206,12 +5258,6 @@ export function SheetModal({
                             style={[styles.fieldInput, { color: theme.ink }]}
                           />
                         </View>
-
-                        <DateTimePickerField
-                          value={txDate}
-                          onChange={setTxDate}
-                          theme={theme}
-                        />
 
                         <TransactionAttachmentsSection
                           attachments={txAttachments}
