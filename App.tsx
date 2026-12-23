@@ -108,6 +108,7 @@ import {
 import { SheetModal } from "./src/components/SheetModal";
 import { AppLockModal, AppLockMode } from "./src/components/AppLockModal";
 import { AboutPage, AboutPitakaModal } from "./src/components/AboutPitakaModal";
+import { formatActivityDateLabel } from "./src/components/DateTimePicker";
 import { LaunchIntro } from "./src/components/LaunchIntro";
 import { OnboardingSlides } from "./src/components/OnboardingSlides";
 import { HomeSkeleton } from "./src/components/HomeSkeleton";
@@ -890,11 +891,7 @@ export default function App() {
 
   const buildActivity = (item: Omit<ActivityItem, "id" | "date">): ActivityItem => {
     const nowIso = item.occurredAt || new Date().toISOString();
-    const timeStr = new Intl.DateTimeFormat("en-PH", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(nowIso));
-    const date = `Today, ${timeStr}`;
+    const date = formatActivityDateLabel(new Date(nowIso));
     const maxId = activitiesRef.current.reduce(
       (max, a) => (a.id > max ? a.id : max),
       0

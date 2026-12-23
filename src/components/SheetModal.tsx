@@ -21,8 +21,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Image as SvgImage } from "react-native-svg";
 import { AmountKeypad, formatAmountInput } from "./AmountKeypad";
 import {
+  DateTimePickerField,
+  formatActivityDateLabel,
+} from "./DateTimePicker";
+import {
   ActivityItem,
   EXPENSE_CATEGORIES,
+  getActivityDate,
   getDisplayActivityWallet,
   getWalletLocalId,
   INCOME_CATEGORIES,
@@ -395,6 +400,8 @@ export function SheetModal({
   const [txEditStep, setTxEditStep] = useState<1 | 2>(1);
   const [txTitle, setTxTitle] = useState("");
   const [txAmount, setTxAmount] = useState("");
+  const [txDate, setTxDate] = useState<Date>(() => new Date());
+  const [entryDate, setEntryDate] = useState<Date>(() => new Date());
   const [txDirection, setTxDirection] = useState<"expense" | "income">("expense");
   const [txCategory, setTxCategory] = useState("Food");
   const [txWalletId, setTxWalletId] = useState(fallback);
@@ -427,6 +434,7 @@ export function SheetModal({
       );
       setTxTitle(activity.title);
       setTxAmount(String(Math.abs(activity.amount)));
+      setTxDate(getActivityDate(activity));
       setTxDirection(activity.amount >= 0 ? "income" : "expense");
       setTxCategory(activity.kind || "Other");
       setTxAttachments(activity.attachments ?? []);
@@ -769,6 +777,7 @@ export function SheetModal({
       ) {
         return;
       }
+      const entryIso = entryDate.toISOString();
       entrySavingRef.current = true;
       setEntrySaving(true);
       setEntryError("");
@@ -801,7 +810,7 @@ export function SheetModal({
         icon: "swap",
         kind: "Transfer",
         attachments: entryAttachments.length ? entryAttachments : undefined,
-        occurredAt: now,
+        occurredAt: entryIso,
         updatedAt: now,
         synced: false,
       });
@@ -814,7 +823,7 @@ export function SheetModal({
           amount: -transferFee,
           icon: "bolt",
           kind: "Other",
-          occurredAt: now,
+          occurredAt: entryIso,
           updatedAt: now,
           synced: false,
         });
@@ -833,6 +842,7 @@ export function SheetModal({
       setEntrySaving(true);
       setEntryError("");
       const signedValue = entryType === "expense" ? -entryValue : entryValue;
+      const entryIso = entryDate.toISOString();
       const item = {
         localId: `tx-${Date.now()}`,
         walletLocalId: getWalletLocalId(entryWallet),
@@ -842,7 +852,7 @@ export function SheetModal({
         icon: entryIcon,
         kind: entryCategory,
         attachments: entryAttachments.length ? entryAttachments : undefined,
-        occurredAt: now,
+        occurredAt: entryIso,
         updatedAt: now,
         synced: false,
       };
@@ -3928,6 +3938,12 @@ export function SheetModal({
                       />
                     </View>
 
+                    <DateTimePickerField
+                      value={entryDate}
+                      onChange={setEntryDate}
+                      theme={theme}
+                    />
+
                     <TransactionAttachmentsSection
                       attachments={entryAttachments}
                       compact
@@ -4753,6 +4769,8 @@ export function SheetModal({
                   amount: signed,
                   icon: nextIcon,
                   kind: nextKind,
+                  date: formatActivityDateLabel(txDate),
+                  occurredAt: txDate.toISOString(),
                   attachments: txAttachments.length ? txAttachments : undefined,
                   updatedAt: now,
                   synced: false,
@@ -5188,6 +5206,12 @@ export function SheetModal({
                             style={[styles.fieldInput, { color: theme.ink }]}
                           />
                         </View>
+
+                        <DateTimePickerField
+                          value={txDate}
+                          onChange={setTxDate}
+                          theme={theme}
+                        />
 
                         <TransactionAttachmentsSection
                           attachments={txAttachments}
