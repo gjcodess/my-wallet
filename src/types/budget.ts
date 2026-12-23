@@ -35,7 +35,7 @@ export function getMonthlySpending(activities: ActivityItem[], month: Date) {
     totalCents += cents;
   }
   return { categories, spent: totalCents / 100, referenceDate: month,
-    monthLabel: month.toLocaleDateString("en-PH", { month: "short" }) };
+    monthLabel: month.toLocaleDateString("en-PH", { month: "long" }) };
 }
 
 export type MonthlySpending = ReturnType<typeof getMonthlySpending>;
