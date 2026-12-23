@@ -324,23 +324,40 @@ export function getThemeColors(
   };
 }
 
+const USE_LEGACY_ELEVATION =
+  Platform.OS === "android" && typeof Platform.Version === "number" && Platform.Version < 28;
+
 export function cardShadow(dark: boolean) {
+  if (USE_LEGACY_ELEVATION) {
+    return {
+      shadowColor: dark ? "#000000" : "#121a2d",
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: dark ? 0.28 : 0.08,
+      shadowRadius: 8,
+      elevation: dark ? 3 : 2,
+    };
+  }
   return {
-    shadowColor: dark ? "#000000" : "#121a2d",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: dark ? 0.28 : 0.08,
-    shadowRadius: 8,
-    elevation: dark ? 3 : 2.5,
+    boxShadow: dark
+      ? "0px 4px 12px rgba(0, 0, 0, 0.30)"
+      : "0px 4px 10px rgba(18, 26, 45, 0.085)",
   };
 }
 
 export function softShadow(dark: boolean) {
+  if (USE_LEGACY_ELEVATION) {
+    return {
+      shadowColor: dark ? "#000000" : "#121a2d",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: dark ? 0.18 : 0.05,
+      shadowRadius: 4,
+      elevation: 1.5,
+    };
+  }
   return {
-    shadowColor: dark ? "#000000" : "#121a2d",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: dark ? 0.18 : 0.05,
-    shadowRadius: 4,
-    elevation: 1.5,
+    boxShadow: dark
+      ? "0px 2px 7px rgba(0, 0, 0, 0.22)"
+      : "0px 2px 6px rgba(18, 26, 45, 0.065)",
   };
 }
 
@@ -1424,11 +1441,15 @@ const styles = StyleSheet.create({
     borderRadius: 31,
     borderWidth: 1,
     overflow: "hidden",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    elevation: 10,
+    ...(USE_LEGACY_ELEVATION
+      ? {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.14,
+          shadowRadius: 18,
+          elevation: 10,
+        }
+      : { boxShadow: "0px 8px 20px rgba(0, 0, 0, 0.16)" }),
   },
   navItemsRow: {
     flex: 1,
@@ -1461,11 +1482,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.14,
-    shadowRadius: 18,
-    elevation: 10,
+    ...(USE_LEGACY_ELEVATION
+      ? {
+          shadowColor: "#000000",
+          shadowOffset: { width: 0, height: 10 },
+          shadowOpacity: 0.14,
+          shadowRadius: 18,
+          elevation: 10,
+        }
+      : { boxShadow: "0px 8px 20px rgba(0, 0, 0, 0.16)" }),
   },
   confirmModalRoot: {
     flex: 1,

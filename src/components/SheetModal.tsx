@@ -53,6 +53,7 @@ import {
   hexToRgba,
   LightLeatherSurface,
   SaffianoSheetSurface,
+  softShadow,
   TexturedGradientSurface,
   ThemeColors,
   TopBar,
@@ -5617,6 +5618,7 @@ export function SheetModal({
                             borderColor: hexToRgba(theme.leather.accent, 0.28),
                             transform: [{ scale: pressed ? 0.98 : 1 }],
                           },
+                          softShadow(theme.dark),
                         ]}>
                         <LightLeatherSurface theme={theme} radius={16} />
                         <Icon name="star" size={16} color={theme.leather.accent} />
@@ -5632,6 +5634,7 @@ export function SheetModal({
                             borderColor: hexToRgba(theme.leather.accent, 0.28),
                             transform: [{ scale: pressed ? 0.98 : 1 }],
                           },
+                          softShadow(theme.dark),
                         ]}
                       >
                         <LightLeatherSurface theme={theme} radius={16} />
@@ -6366,11 +6369,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 18,
     paddingBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 16,
+    boxShadow: "0px -8px 24px rgba(0, 0, 0, 0.18)",
   },
   sheetTextureClip: {
     ...StyleSheet.absoluteFill,

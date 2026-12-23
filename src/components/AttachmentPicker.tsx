@@ -23,6 +23,7 @@ import {
   DarkLeatherSurface,
   hexToRgba,
   LightLeatherSurface,
+  softShadow,
   ThemeColors,
 } from "./SharedUI";
 
@@ -216,7 +217,7 @@ export const TransactionAttachmentsSection = React.memo(
                   borderColor: theme.leather.edge,
                   opacity: busySource === "camera" ? 0.5 : 1,
                 },
-                cardShadow(theme.dark),
+                softShadow(theme.dark),
               ]}
             >
               <DarkLeatherSurface theme={theme} radius={12} />
@@ -242,7 +243,7 @@ export const TransactionAttachmentsSection = React.memo(
                   borderColor: theme.leather.edge,
                   opacity: busySource === "library" ? 0.5 : 1,
                 },
-                cardShadow(theme.dark),
+                softShadow(theme.dark),
               ]}
             >
               <DarkLeatherSurface theme={theme} radius={12} />

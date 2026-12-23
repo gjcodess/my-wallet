@@ -1532,8 +1532,8 @@ const styles = StyleSheet.create({
   },
   controlText: { fontFamily: "Poppins_600SemiBold", fontSize: 12 },
   focusOverlay: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 24 },
-  focusCard: { width: "100%", maxWidth: 400, aspectRatio: 85.6 / 53.98, borderRadius: 14, elevation: 12 },
-  focusMenu: { position: "absolute", right: 10, bottom: 8, width: 102, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", elevation: 3 },
+  focusCard: { width: "100%", maxWidth: 400, aspectRatio: 85.6 / 53.98, borderRadius: 14, boxShadow: "0px 14px 28px rgba(0, 0, 0, 0.28)" },
+  focusMenu: { position: "absolute", right: 10, bottom: 8, width: 102, height: 44, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center", boxShadow: "0px 4px 10px rgba(18, 26, 45, 0.12)" },
   focusMenuText: { color: "#ffffff", fontFamily: "Poppins_700Bold", fontSize: 12 },
   details: {
     flexDirection: "row",

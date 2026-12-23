@@ -497,11 +497,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingTop: 14,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 16,
+    boxShadow: "0px -8px 24px rgba(0, 0, 0, 0.18)",
   },
   sheetTextureClip: {
     ...StyleSheet.absoluteFill,
@@ -658,11 +654,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   softCardShadow: {
-    shadowColor: "#121a2d",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 2,
+    boxShadow: "0px 4px 12px rgba(18, 26, 45, 0.07)",
   },
   releaseHeader: {
     flexDirection: "row",

@@ -2249,11 +2249,7 @@ const styles = StyleSheet.create({
     paddingRight: 14,
     borderRadius: 20,
     borderWidth: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 12,
+    boxShadow: "0px 8px 18px rgba(0, 0, 0, 0.22)",
   },
   toastBadge: {
     width: 25,

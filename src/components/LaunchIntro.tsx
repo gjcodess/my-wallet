@@ -310,9 +310,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    shadowOffset: { width: 0, height: 10 },
-    shadowRadius: 18,
-    elevation: 10,
+    boxShadow: "0px 10px 20px rgba(0, 0, 0, 0.18)",
   },
   iconMark: {
     width: 42,

@@ -368,6 +368,13 @@ export function Icon({
             <Path d="M4.5 17.5v1A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-1" />
           </>
         );
+      case "clock":
+        return (
+          <>
+            <Circle cx="12" cy="12" r="9" />
+            <Path d="M12 7v5l3.2 1.8" />
+          </>
+        );
       case "palette":
         return (
           <>
