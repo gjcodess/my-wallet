@@ -217,7 +217,7 @@ export async function pickAndParseBackupFile(): Promise<PickBackupOutcome> {
         schedules,
         profile: { fullName, initials },
         leatherFinish:
-          typeof dataNode.leatherFinish === "string" ? dataNode.leatherFinish : "navy",
+          typeof dataNode.leatherFinish === "string" ? dataNode.leatherFinish : "black",
         hidden: Boolean(dataNode.hidden),
         monthlyBudget,
         categoryLimits,

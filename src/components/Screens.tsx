@@ -103,7 +103,7 @@ import { CustomizeHomeModal } from "./CustomizeHomeModal";
 
 const PITAKA_TITLE_ASSETS = {
   dark: require("../../assets/brand/pitaka-title-white.webp"),
-  light: require("../../assets/brand/pitaka-title-dark.webp"),
+  light: require("../../assets/brand/pitaka-title-black.webp"),
 };
 
 const PITAKA_HEADER_TITLE_ASSETS = {

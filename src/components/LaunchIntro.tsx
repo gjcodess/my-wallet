@@ -22,7 +22,7 @@ import { DarkLeatherSurface, hexToRgba, ThemeColors } from "./SharedUI";
 
 const PITAKA_MARK_WHITE = require("../../assets/brand/pitaka-mark-white.webp");
 const PITAKA_TITLE_WHITE = require("../../assets/brand/pitaka-title-white.webp");
-const PITAKA_TITLE_DARK = require("../../assets/brand/pitaka-title-dark.webp");
+const PITAKA_TITLE_DARK = require("../../assets/brand/pitaka-title-black.webp");
 const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
   navy: require("../../assets/brand/pitaka-title-navy.webp"),
   brown: require("../../assets/brand/pitaka-title-brown.webp"),

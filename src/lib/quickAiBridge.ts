@@ -57,7 +57,7 @@ export function syncQuickAiSnapshot(params: {
       updatedAt: now.toISOString(),
       monthKey: toMonthKey(now),
       dayKey: toDayKey(now),
-      leatherId: params.leatherId || "navy",
+      leatherId: params.leatherId || "black",
       hideBalances: params.hidden,
       hasAppLockPin: params.hasAppLockPin,
       monthlyBudget:

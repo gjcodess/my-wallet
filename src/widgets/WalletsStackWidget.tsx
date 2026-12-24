@@ -40,15 +40,15 @@ const EMPTY_SLOT: WalletSlotProps = {
   balanceText: '',
   cardBgRes: '',
   logoRes: '',
-  fallbackColor: '#243b50',
+  fallbackColor: '#292b2c',
 };
 
 const DEFAULT_PROPS: WalletsStackWidgetProps = {
   totalBalanceText: '₱0.00',
   cardsCountText: '0 cards',
-  threadColor: '#a2b0bd',
-  walletBackRes: 'widget_wallet_back_navy',
-  walletPocketRes: 'widget_wallet_pocket_navy',
+  threadColor: '#b7b9b6',
+  walletBackRes: 'widget_wallet_back_black',
+  walletPocketRes: 'widget_wallet_pocket_black',
   c0: EMPTY_SLOT,
   c1: EMPTY_SLOT,
   c2: EMPTY_SLOT,
@@ -67,13 +67,13 @@ function WalletsStackWidgetView(
     balanceText: '',
     cardBgRes: '',
     logoRes: '',
-    fallbackColor: '#243b50',
+    fallbackColor: '#292b2c',
   };
   const totalBalanceText = props?.totalBalanceText ?? '₱0.00';
   const cardsCountText = props?.cardsCountText ?? '0 cards';
-  const threadColor = props?.threadColor ?? '#a2b0bd';
-  const walletBackRes = props?.walletBackRes ?? 'widget_wallet_back_navy';
-  const walletPocketRes = props?.walletPocketRes ?? 'widget_wallet_pocket_navy';
+  const threadColor = props?.threadColor ?? '#b7b9b6';
+  const walletBackRes = props?.walletBackRes ?? 'widget_wallet_back_black';
+  const walletPocketRes = props?.walletPocketRes ?? 'widget_wallet_pocket_black';
   const c0 = props?.c0 ?? empty;
   const c1 = props?.c1 ?? empty;
   const c2 = props?.c2 ?? empty;
@@ -108,7 +108,7 @@ function WalletsStackWidgetView(
                 fillMaxSize(),
                 padding(0, 8, 0, 0),
                 cornerRadius(12),
-                background(slot.fallbackColor || '#243b50'),
+                background(slot.fallbackColor || '#292b2c'),
               ]}
             />
           )}

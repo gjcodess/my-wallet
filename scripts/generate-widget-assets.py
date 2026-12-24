@@ -243,21 +243,21 @@ def build_pill_light(w=426, h=126, radius=39):
     light_tex = os.path.join(TEX_DIR, "leather-grain-light.png")
     saffiano_tex = os.path.join(TEX_DIR, "saffiano-grain.png")
     base = Image.alpha_composite(
-        base, tile_tinted_texture(saffiano_tex, W, H, hex_to_rgb("#243b50"), 0.06, scale=4)
+        base, tile_tinted_texture(saffiano_tex, W, H, hex_to_rgb("#292b2c"), 0.06, scale=4)
     )
     base = Image.alpha_composite(
-        base, tile_tinted_texture(light_tex, W, H, hex_to_rgb("#243b50"), 0.10, scale=4)
+        base, tile_tinted_texture(light_tex, W, H, hex_to_rgb("#292b2c"), 0.10, scale=4)
     )
 
     draw = ImageDraw.Draw(base, "RGBA")
-    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(20, 38, 56, 75), width=3 * ss)
+    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(18, 20, 20, 75), width=3 * ss)
     # 3.5dp inset at 3x dp => 10.5px => 21px at 2x supersample
     inset = round(10.5 * ss)
     draw_dashed_rounded_rect(
         draw,
         (inset, inset, W - 1 - inset, H - 1 - inset),
         r=max(6, R - inset),
-        color_rgba=(36, 59, 80, 120),
+        color_rgba=(41, 43, 44, 120),
         width=max(2, round(3.3 * ss)),
         dash_len=12.0 * ss,
         gap_len=9.0 * ss,
@@ -309,7 +309,7 @@ def build_unified_widget_icons():
     # 1. Dark + icon (for ivory + Log and compact + buttons)
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im, "RGBA")
-    ink = (18, 26, 45, 255)
+    ink = (18, 20, 20, 255)
     d.rounded_rectangle([18, 42, 78, 54], radius=6, fill=ink)
     d.rounded_rectangle([42, 18, 54, 78], radius=6, fill=ink)
     im.save(os.path.join(OUT_DIR, "widget_icon_plus_dark.png"), optimize=True)
@@ -323,7 +323,7 @@ def build_unified_widget_icons():
     # 3. Soft silver chevron-right icon (for Monthly Pulse Tap to set / Set)
     im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(im, "RGBA")
-    thread = (162, 176, 189, 255)
+    thread = (183, 185, 182, 255)
     pts = [(36, 18), (64, 48), (36, 78)]
     d.line(pts, fill=thread, width=10, joint="curve")
     for (cx, cy) in (pts[0], pts[2]):
@@ -456,10 +456,10 @@ def draw_centered_text(draw, cx, cy, text, font, fill):
 
 def build_previews(card_4x2, card_2x2, pill_light, pill_dark, pill_sq_light, pill_sq_dark, title_img):
     white = (246, 247, 242, 255)
-    thread = (162, 176, 189, 255)
-    ink = (18, 26, 45, 255)
+    thread = (183, 185, 182, 255)
+    ink = (18, 20, 20, 255)
     green = (110, 231, 183, 255)
-    track = (72, 96, 119, 255)
+    track = (85, 89, 92, 255)
     divider = (255, 255, 255, 44)
     peso_path = "C:/Windows/Fonts/segoeuib.ttf"
 
@@ -876,7 +876,7 @@ def build_wallet_card_and_logo_drawables():
 
 def build_wallets_stack_preview(wallet_back, wallet_pocket):
     white = (240, 241, 235, 255)
-    thread = (162, 176, 189, 255)
+    thread = (183, 185, 182, 255)
     peso_path = "C:/Windows/Fonts/segoeuib.ttf"
 
     f_bold_16 = load_poppins("700Bold", "Poppins_700Bold.ttf", 16)
@@ -957,7 +957,7 @@ def main():
         sq_pill = build_pill_dark(192, 120, 39, c_mid, c_bot, c_edge, c_thread)
         sq_pill.save(os.path.join(OUT_DIR, f"widget_pill_sq_{fid}.png"), optimize=True)
 
-        if fid == "navy":
+        if fid == "black":
             navy_card, navy_sq_card, navy_pill, navy_sq_pill = (
                 card,
                 sq_card,

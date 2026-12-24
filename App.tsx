@@ -170,7 +170,7 @@ export default function App() {
     useState<ActivityItem[]>(initialActivities);
   const [hidden, setHidden] = useState(false);
   const dark = false;
-  const [leatherFinish, setLeatherFinish] = useState<LeatherFinishId>("navy");
+  const [leatherFinish, setLeatherFinish] = useState<LeatherFinishId>("black");
   const [profile, setProfile] = useState<UserProfile>({
     fullName: "Justin Santos",
     initials: "JS",

@@ -111,7 +111,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private var expenseCategories: List<Pair<String, String>> = EXPENSE_CATEGORIES
   private var incomeCategories: List<Pair<String, String>> = INCOME_CATEGORIES
   private var drafts: MutableList<DraftTx> = mutableListOf()
-  private var theme: LeatherTheme = LEATHER_THEMES["navy"]!!
+  private var theme: LeatherTheme = LEATHER_THEMES["black"]!!
   private var supabaseUrl: String = DEFAULT_SUPABASE_URL
   private var supabaseKey: String = DEFAULT_SUPABASE_KEY
   private var hideBalances: Boolean = false
@@ -363,7 +363,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
 
     // Leather texture background image matching active Pitaka theme
     val bgResId = drawableId("widget_leather_${theme.id}").takeIf { it != 0 }
-      ?: drawableId("widget_leather_navy")
+      ?: drawableId("widget_leather_black")
     if (bgResId != 0) {
       val bgImg = ImageView(this).apply {
         layoutParams = FrameLayout.LayoutParams(
@@ -585,7 +585,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     }
     parseSpinner = ProgressBar(this).apply {
       visibility = View.GONE
-      indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#121A2D"))
+      indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#121414"))
       layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply { rightMargin = dp(6) }
     }
     parseIcon = ImageView(this).apply {

@@ -201,7 +201,7 @@ export function syncHomeWidgets({
         : '#6ee7b7';
 
   try {
-    const leatherId = leather.id || 'navy';
+    const leatherId = leather.id || 'black';
     const walletCountShort =
       wallets.length === 1 ? '1 card' : `${wallets.length} cards`;
     const spentTodayText = todaySpent > 0 ? `-${money(todaySpent)}` : '₱0.00';
@@ -222,7 +222,7 @@ export function syncHomeWidgets({
       threadColor: leather.thread,
       accentColor: leather.accent,
       buttonLightBg: '#f6f4ee',
-      buttonLightInk: '#121a2d',
+      buttonLightInk: '#121414',
       cardBgRes: `widget_leather_${leatherId}`,
       pillDarkRes: `widget_pill_${leatherId}`,
       pillLightRes: 'widget_pill_light',
@@ -254,7 +254,7 @@ export function syncHomeWidgets({
       balanceText: money(total),
       walletCountShort,
       threadColor: leather.thread,
-      buttonLightInk: '#121a2d',
+      buttonLightInk: '#121414',
       cardBgRes: `widget_leather_sq_${leatherId}`,
       pillDarkRes: `widget_pill_sq_${leatherId}`,
       pillLightRes: 'widget_pill_sq_light',
@@ -286,7 +286,7 @@ export function syncHomeWidgets({
           balanceText: '',
           cardBgRes: '',
           logoRes: '',
-          fallbackColor: '#243b50',
+          fallbackColor: '#292b2c',
         };
       }
       const key = resolveWalletCardKey(w);
@@ -296,7 +296,7 @@ export function syncHomeWidgets({
         balanceText: money(w.balance),
         cardBgRes: key ? `widget_card_${key}` : '',
         logoRes: key ? `widget_logo_${key}` : '',
-        fallbackColor: tonePalette[w.tone]?.from ?? '#243b50',
+        fallbackColor: tonePalette[w.tone]?.from ?? '#292b2c',
       };
     };
 

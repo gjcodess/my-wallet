@@ -14,7 +14,7 @@
     "android": {
       "package": "com.justinsantos.mywallet",
       "adaptiveIcon": {
-        "backgroundColor": "#1c3042",
+        "backgroundColor": "#1b1d1e",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
