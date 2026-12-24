@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -26,6 +25,7 @@ import { Icon } from "./Icon";
 import {
   cardShadow,
   DarkLeatherSurface,
+  EdgeFade,
   hexToRgba,
   LightLeatherSurface,
   SaffianoSheetSurface,
@@ -61,6 +61,8 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
   const [confirmReset, setConfirmReset] = useState(false);
 
   const sheetAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const listScrollY = useRef(new Animated.Value(0)).current;
+  const editScrollY = useRef(new Animated.Value(0)).current;
   const closingRef = useRef(false);
 
   useEffect(() => {
@@ -116,8 +118,9 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
     setDraftIcon(direction === "expense" ? "tag" : "cash");
     setErrorText(null);
     setConfirmReset(false);
+    editScrollY.setValue(0);
     setMode({ type: "edit", index: null, initialName: "", initialIcon: "tag" });
-  }, [direction]);
+  }, [direction, editScrollY]);
 
   const openEdit = useCallback(
     (index: number) => {
@@ -127,9 +130,10 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
       setDraftIcon(entry[1]);
       setErrorText(null);
       setConfirmReset(false);
+      editScrollY.setValue(0);
       setMode({ type: "edit", index, initialName: entry[0], initialIcon: entry[1] });
     },
-    [currentList]
+    [currentList, editScrollY]
   );
 
   const handleSaveEntry = useCallback(() => {
@@ -334,9 +338,15 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
 
             {isEditing ? (
               <>
-                <ScrollView
+                <View style={styles.scrollStage}>
+                <Animated.ScrollView
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  scrollEventThrottle={16}
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: editScrollY } } }],
+                    { useNativeDriver: true }
+                  )}
                   contentContainerStyle={styles.bodyContent}
                 >
                   <View style={styles.fieldBlock}>
@@ -440,7 +450,19 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
                       )}
                     </View>
                   </View>
-                </ScrollView>
+                </Animated.ScrollView>
+                <EdgeFade
+                  position="top"
+                  color={theme.card}
+                  size={20}
+                  opacity={editScrollY.interpolate({
+                    inputRange: [0, 14],
+                    outputRange: [0, 1],
+                    extrapolate: "clamp",
+                  })}
+                />
+                <EdgeFade position="bottom" color={theme.card} size={28} />
+                </View>
 
                 <View
                   style={[
@@ -489,6 +511,7 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
                             setDirection(dir);
                             setConfirmReset(false);
                             setErrorText(null);
+                            listScrollY.setValue(0);
                           }}
                           style={[
                             styles.segmentTab,
@@ -528,8 +551,14 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
                   </View>
                 </View>
 
-                <ScrollView
+                <View style={styles.scrollStage}>
+                <Animated.ScrollView
                   showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={16}
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: listScrollY } } }],
+                    { useNativeDriver: true }
+                  )}
                   contentContainerStyle={styles.listContent}
                 >
                   {errorText ? (
@@ -565,7 +594,19 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
                       <Icon name="edit" size={14} color={theme.muted} />
                     </Pressable>
                   ))}
-                </ScrollView>
+                </Animated.ScrollView>
+                <EdgeFade
+                  position="top"
+                  color={theme.card}
+                  size={20}
+                  opacity={listScrollY.interpolate({
+                    inputRange: [0, 14],
+                    outputRange: [0, 1],
+                    extrapolate: "clamp",
+                  })}
+                />
+                <EdgeFade position="bottom" color={theme.card} size={28} />
+                </View>
 
                 <View
                   style={[
@@ -704,6 +745,10 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     includeFontPadding: false,
     marginTop: 1,
+  },
+  scrollStage: {
+    flex: 1,
+    position: "relative",
   },
   listContent: {
     paddingHorizontal: 18,
