@@ -123,7 +123,6 @@ import {
 import { syncHomeWidgets } from "./src/widgets/widgetSync";
 import { LaunchIntro } from "./src/components/LaunchIntro";
 import { OnboardingSlides } from "./src/components/OnboardingSlides";
-import { HomeSkeleton } from "./src/components/HomeSkeleton";
 import { Icon } from "./src/components/Icon";
 import { deleteAttachmentFiles, deleteCardBgFile } from "./src/lib/attachments";
 import { parseWalletLogoAndBg } from "./src/data/walletPresets";
@@ -1617,8 +1616,8 @@ export default function App() {
   if (!fontsLoaded || !dbReady) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        <HomeSkeleton theme={theme} />
+        <StatusBar style={dark ? "light" : "dark"} />
+        <View style={{ flex: 1, backgroundColor: dark ? "#08090b" : theme.page }} />
       </SafeAreaProvider>
     );
   }
