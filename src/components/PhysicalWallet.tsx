@@ -33,6 +33,8 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { resolveWalletCardDesign } from "../data/walletPresets";
+
+const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
 import { money, tonePalette, type Wallet } from "../types/wallet";
 import { Icon } from "./Icon";
 import { TexturedGradientSurface, type ThemeColors } from "./SharedUI";
@@ -641,6 +643,19 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
         >
           <View style={styles.flapFace}>
             <LeatherPanel part="flap" lining finish={theme.leather} />
+            <Image
+              source={PITAKA_WALLET_MARK}
+              resizeMode="contain"
+              style={{
+                position: "absolute",
+                alignSelf: "center",
+                top: 30 * scale,
+                width: 64 * scale,
+                height: 65 * scale,
+                opacity: 0.34,
+                transform: [{ scaleY: -1 }],
+              }}
+            />
           </View>
         </Animated.View>
 

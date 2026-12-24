@@ -21,6 +21,7 @@ import { MOTION_EASE } from "../lib/motion";
 import { DarkLeatherSurface, hexToRgba, ThemeColors } from "./SharedUI";
 
 const PITAKA_MARK_WHITE = require("../../assets/brand/pitaka-mark-white.webp");
+const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
 const PITAKA_TITLE_WHITE = require("../../assets/brand/pitaka-title-white.webp");
 const PITAKA_TITLE_DARK = require("../../assets/brand/pitaka-title-black.webp");
 const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
@@ -603,6 +604,13 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                   />
                 </Svg>
 
+                {/* Stitched wallet logo centered on the outer flap cover */}
+                <Image
+                  source={PITAKA_WALLET_MARK}
+                  resizeMode="contain"
+                  style={styles.flapOuterMark}
+                />
+
                 {/* Animated ripple ring on snap release */}
                 <Animated.View
                   style={[
@@ -645,6 +653,13 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                     opacity="0.45"
                   />
                 </Svg>
+
+                {/* Subtle stitched wallet logo on the inside flap cover (flipped upright for rotateX) */}
+                <Image
+                  source={PITAKA_WALLET_MARK}
+                  resizeMode="contain"
+                  style={styles.flapInnerMark}
+                />
               </Animated.View>
             </Animated.View>
           </Animated.View>
@@ -772,6 +787,23 @@ const styles = StyleSheet.create({
     width: WALLET_W,
     height: FLAP_H,
     zIndex: 10,
+  },
+  flapOuterMark: {
+    position: "absolute",
+    alignSelf: "center",
+    top: 16,
+    width: 48,
+    height: 49,
+    opacity: 0.9,
+  },
+  flapInnerMark: {
+    position: "absolute",
+    alignSelf: "center",
+    top: 22,
+    width: 46,
+    height: 47,
+    opacity: 0.34,
+    transform: [{ scaleY: -1 }],
   },
   snapRing: {
     position: "absolute",
