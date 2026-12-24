@@ -1,0 +1,1369 @@
+package com.justinsantos.mywallet
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * Translucent floating AI Quick Log card launched from home screen widgets (`pitaka://quick-ai`).
+ * Floats directly above the keyboard over the user's wallpaper without opening MainActivity.
+ */
+class QuickAiOverlayActivity : AppCompatActivity() {
+
+  private data class WalletRow(
+    val id: Long,
+    val localId: String,
+    val name: String,
+    val type: String,
+    val balance: Double,
+    val logoKey: String,
+    val tone: String,
+    val isHidden: Boolean
+  )
+
+  private data class DraftTx(
+    val type: String, // "expense" | "income" | "transfer"
+    val title: String,
+    val amount: Double,
+    val category: String,
+    val icon: String,
+    var walletId: Long?,
+    var destWalletId: Long?,
+    val occurredAtIso: String,
+    var included: Boolean = true
+  )
+
+  private data class LeatherTheme(
+    val id: String,
+    val top: String,
+    val mid: String,
+    val bot: String,
+    val edge: String,
+    val thread: String
+  )
+
+  private val executor = Executors.newSingleThreadExecutor()
+  private val mainHandler = Handler(Looper.getMainLooper())
+
+  private var wallets: List<WalletRow> = emptyList()
+  private var drafts: MutableList<DraftTx> = mutableListOf()
+  private var theme: LeatherTheme = LEATHER_THEMES["navy"]!!
+  private var supabaseUrl: String = DEFAULT_SUPABASE_URL
+  private var supabaseKey: String = DEFAULT_SUPABASE_KEY
+  private var hideBalances: Boolean = false
+  private var monthlyBudget: Double? = null
+  private var hasAppLockPin: Boolean = false
+
+  private lateinit var cardContainer: FrameLayout
+  private lateinit var contentColumn: LinearLayout
+  private lateinit var stepInput: LinearLayout
+  private lateinit var stepPreview: LinearLayout
+  private lateinit var stepSaved: LinearLayout
+  private lateinit var promptInput: EditText
+  private lateinit var errorText: TextView
+  private lateinit var parseBtn: FrameLayout
+  private lateinit var parseLabel: TextView
+  private lateinit var parseSpinner: ProgressBar
+  private lateinit var previewList: LinearLayout
+  private lateinit var saveBtn: FrameLayout
+  private lateinit var saveLabel: TextView
+  private lateinit var savedSubtitle: TextView
+
+  private var isParsing = false
+  private var isSaving = false
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+
+    loadLocalConfigAndWallets()
+    buildUi()
+
+    // Animate card gently upward from keyboard
+    cardContainer.alpha = 0f
+    cardContainer.translationY = dp(28).toFloat()
+    cardContainer.animate()
+      .alpha(1f)
+      .translationY(0f)
+      .setDuration(200)
+      .start()
+
+    if (hasAppLockPin) {
+      showLockedState()
+    } else {
+      promptInput.postDelayed({ showKeyboard(promptInput) }, 90)
+    }
+  }
+
+  override fun onDestroy() {
+    executor.shutdownNow()
+    mainHandler.removeCallbacksAndMessages(null)
+    super.onDestroy()
+  }
+
+  private fun loadLocalConfigAndWallets() {
+    val prefs = getSharedPreferences(WIDGET_PREFS_NAME, Context.MODE_PRIVATE)
+    val dbFile = File(filesDir, "SQLite/my_wallet_v2.db")
+    if (!dbFile.exists()) return
+
+    var db: SQLiteDatabase? = null
+    try {
+      db = SQLiteDatabase.openDatabase(
+        dbFile.absolutePath,
+        null,
+        SQLiteDatabase.OPEN_READONLY
+      )
+      // Read settings
+      db.rawQuery("SELECT key, value FROM kv_settings", null).use { c ->
+        while (c.moveToNext()) {
+          val k = c.getString(0) ?: continue
+          val v = c.getString(1) ?: ""
+          when (k) {
+            "leather_finish" -> theme = LEATHER_THEMES[v] ?: theme
+            "hide_balances" -> hideBalances = v == "true"
+            "monthly_budget" -> monthlyBudget = v.toDoubleOrNull()?.takeIf { it > 0 }
+            "app_lock_pin" -> hasAppLockPin = v.isNotBlank()
+          }
+        }
+      }
+      // Read visible wallets in exact user sort order
+      val loaded = mutableListOf<WalletRow>()
+      db.rawQuery(
+        "SELECT id, local_id, name, type, balance, logo_key, tone, is_hidden FROM wallets ORDER BY sort_order ASC, id ASC",
+        null
+      ).use { c ->
+        while (c.moveToNext()) {
+          val hidden = if (c.isNull(7)) false else c.getInt(7) == 1
+          if (hidden) continue
+          loaded.add(
+            WalletRow(
+              id = c.getLong(0),
+              localId = c.getString(1) ?: "",
+              name = c.getString(2) ?: "Wallet",
+              type = c.getString(3) ?: "Bank",
+              balance = c.getDouble(4),
+              logoKey = c.getString(5) ?: "",
+              tone = c.getString(6) ?: "blue",
+              isHidden = false
+            )
+          )
+        }
+      }
+      wallets = loaded
+    } catch (_: Throwable) {
+      // Fallback to empty wallets gracefully
+    } finally {
+      runCatching { db?.close() }
+    }
+
+    // Read synced Supabase config if present
+    val quickPrefs = getSharedPreferences(QUICK_AI_PREFS_NAME, Context.MODE_PRIVATE)
+    quickPrefs.getString("supabase_url", null)?.takeIf { it.isNotBlank() }?.let { supabaseUrl = it }
+    quickPrefs.getString("supabase_key", null)?.takeIf { it.isNotBlank() }?.let { supabaseKey = it }
+    val savedLeather = quickPrefs.getString("leather_id", null)
+    if (savedLeather != null && LEATHER_THEMES.containsKey(savedLeather)) {
+      theme = LEATHER_THEMES[savedLeather]!!
+    }
+    // Check if widget prefs had a newer theme id via cardBgRes
+    prefs.getString("__expo_widgets_QuickLogWidget_props", null)?.let { jsonStr ->
+      runCatching {
+        val obj = JSONObject(jsonStr)
+        val res = obj.optString("cardBgRes", "")
+        if (res.startsWith("widget_leather_")) {
+          val id = res.removePrefix("widget_leather_")
+          LEATHER_THEMES[id]?.let { theme = it }
+        }
+      }
+    }
+  }
+
+  private fun buildUi() {
+    val root = FrameLayout(this).apply {
+      layoutParams = ViewGroup.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+      setBackgroundColor(Color.TRANSPARENT)
+      setOnClickListener { dismissOverlay() }
+    }
+
+    // Inner floating card anchored right above keyboard
+    cardContainer = FrameLayout(this).apply {
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+      ).apply {
+        leftMargin = dp(14)
+        rightMargin = dp(14)
+        bottomMargin = dp(16)
+      }
+      isClickable = true
+      isFocusable = true
+      clipToOutline = true
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(24).toFloat()
+        setColor(Color.parseColor(theme.mid))
+      }
+      elevation = dp(18).toFloat()
+    }
+
+    // Leather texture background image matching active Pitaka theme
+    val bgResId = drawableId("widget_leather_${theme.id}").takeIf { it != 0 }
+      ?: drawableId("widget_leather_navy")
+    if (bgResId != 0) {
+      val bgImg = ImageView(this).apply {
+        layoutParams = FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        scaleType = ImageView.ScaleType.FIT_XY
+        setImageResource(bgResId)
+      }
+      cardContainer.addView(bgImg)
+    }
+
+    contentColumn = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+      setPadding(dp(20), dp(18), dp(20), dp(18))
+    }
+
+    // Header row: stitched pitaka logo + AI badge + close button
+    val header = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+    }
+
+    val titleResId = drawableId("widget_pitaka_title")
+    if (titleResId != 0) {
+      header.addView(ImageView(this).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(58), dp(19))
+        scaleType = ImageView.ScaleType.FIT_START
+        setImageResource(titleResId)
+      })
+    }
+
+    header.addView(TextView(this).apply {
+      text = "AI QUICK LOG"
+      setTextColor(Color.parseColor(theme.thread))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
+      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+      letterSpacing = 0.08f
+      layoutParams = LinearLayout.LayoutParams(
+        0,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+        1f
+      ).apply {
+        leftMargin = dp(8)
+      }
+    })
+
+    val closeBtn = FrameLayout(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(Color.parseColor("#26FFFFFF"))
+      }
+      setOnClickListener { dismissOverlay() }
+    }
+    closeBtn.addView(TextView(this).apply {
+      text = "×"
+      setTextColor(Color.parseColor("#F0F1EB"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+      gravity = Gravity.CENTER
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+      setPadding(0, 0, 0, dp(2))
+    })
+    header.addView(closeBtn)
+    contentColumn.addView(header)
+
+    // Step 1: Prompt input
+    stepInput = buildInputStep()
+    contentColumn.addView(stepInput)
+
+    // Step 2: 1-tap Confirm/Save Preview
+    stepPreview = buildPreviewStep().apply { visibility = View.GONE }
+    contentColumn.addView(stepPreview)
+
+    // Step 3: Brief saved confirmation
+    stepSaved = buildSavedStep().apply { visibility = View.GONE }
+    contentColumn.addView(stepSaved)
+
+    cardContainer.addView(contentColumn)
+    root.addView(cardContainer)
+    setContentView(root)
+
+    // Float cleanly right above keyboard (IME) + navigation bar insets
+    ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+      val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+      val lp = cardContainer.layoutParams as FrameLayout.LayoutParams
+      lp.bottomMargin = max(imeBottom, navBottom) + dp(14)
+      cardContainer.layoutParams = lp
+      insets
+    }
+  }
+
+  private fun buildInputStep(): LinearLayout {
+    val wrap = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply { topMargin = dp(12) }
+    }
+
+    promptInput = EditText(this).apply {
+      hint = "e.g. \"mcdonalds 199 gcash\""
+      setHintTextColor(Color.parseColor("#9AA9B6"))
+      setTextColor(Color.parseColor("#F6F7F2"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+      imeOptions = EditorInfo.IME_ACTION_SEND
+      maxLines = 3
+      setPadding(dp(14), dp(12), dp(14), dp(12))
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = dp(14).toFloat()
+        setColor(Color.parseColor("#38000000"))
+        setStroke(dp(1), Color.parseColor("#38FFFFFF"))
+      }
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+      setOnEditorActionListener { _, actionId, event ->
+        val isSend = actionId == EditorInfo.IME_ACTION_SEND ||
+          (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+        if (isSend) {
+          handleParse()
+          true
+        } else {
+          false
+        }
+      }
+    }
+    wrap.addView(promptInput)
+
+    errorText = TextView(this).apply {
+      visibility = View.GONE
+      setTextColor(Color.parseColor("#FDA4AF"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply { topMargin = dp(8) }
+    }
+    wrap.addView(errorText)
+
+    val footer = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply { topMargin = dp(12) }
+    }
+
+    footer.addView(TextView(this).apply {
+      text = "English or Taglish"
+      setTextColor(Color.parseColor(theme.thread))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+      layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    })
+
+    // Stitched ivory Parse button
+    parseBtn = FrameLayout(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(122), dp(40))
+      clipToOutline = true
+      setOnClickListener { handleParse() }
+    }
+    val pillLightRes = drawableId("widget_pill_light")
+    if (pillLightRes != 0) {
+      parseBtn.addView(ImageView(this).apply {
+        layoutParams = FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        scaleType = ImageView.ScaleType.FIT_XY
+        setImageResource(pillLightRes)
+      })
+    } else {
+      parseBtn.background = GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        setColor(Color.parseColor("#F6F4EE"))
+      }
+    }
+
+    val parseInner = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    }
+    parseSpinner = ProgressBar(this).apply {
+      visibility = View.GONE
+      layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { rightMargin = dp(6) }
+    }
+    parseLabel = TextView(this).apply {
+      text = "✦  Parse"
+      setTextColor(Color.parseColor("#121A2D"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    }
+    parseInner.addView(parseSpinner)
+    parseInner.addView(parseLabel)
+    parseBtn.addView(parseInner)
+    footer.addView(parseBtn)
+
+    wrap.addView(footer)
+    return wrap
+  }
+
+  private fun buildPreviewStep(): LinearLayout {
+    val wrap = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply { topMargin = dp(12) }
+    }
+
+    val scroll = ScrollView(this).apply {
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+    }
+    previewList = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      layoutParams = ViewGroup.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+    }
+    scroll.addView(previewList)
+    wrap.addView(scroll)
+
+    val footer = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER_VERTICAL
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      ).apply { topMargin = dp(12) }
+    }
+
+    val editBtn = FrameLayout(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(96), dp(40)).apply { rightMargin = dp(10) }
+      clipToOutline = true
+      setOnClickListener {
+        stepPreview.visibility = View.GONE
+        stepInput.visibility = View.VISIBLE
+        promptInput.requestFocus()
+        showKeyboard(promptInput)
+      }
+    }
+    val pillDarkRes = drawableId("widget_pill_${theme.id}").takeIf { it != 0 }
+      ?: drawableId("widget_pill_navy")
+    if (pillDarkRes != 0) {
+      editBtn.addView(ImageView(this).apply {
+        layoutParams = FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        scaleType = ImageView.ScaleType.FIT_XY
+        setImageResource(pillDarkRes)
+      })
+    }
+    editBtn.addView(TextView(this).apply {
+      text = "← Edit"
+      setTextColor(Color.parseColor("#F6F7F2"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+      gravity = Gravity.CENTER
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    })
+    footer.addView(editBtn)
+
+    saveBtn = FrameLayout(this).apply {
+      layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
+      clipToOutline = true
+      setOnClickListener { handleSave() }
+    }
+    val pillLightRes = drawableId("widget_pill_light")
+    if (pillLightRes != 0) {
+      saveBtn.addView(ImageView(this).apply {
+        layoutParams = FrameLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        scaleType = ImageView.ScaleType.FIT_XY
+        setImageResource(pillLightRes)
+      })
+    }
+    saveLabel = TextView(this).apply {
+      text = "Save"
+      setTextColor(Color.parseColor("#121A2D"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+      gravity = Gravity.CENTER
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    }
+    saveBtn.addView(saveLabel)
+    footer.addView(saveBtn)
+
+    wrap.addView(footer)
+    return wrap
+  }
+
+  private fun buildSavedStep(): LinearLayout {
+    return LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      setPadding(0, dp(18), 0, dp(12))
+      layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+      )
+      addView(TextView(this@QuickAiOverlayActivity).apply {
+        text = "✓  Saved to Pitaka"
+        setTextColor(Color.parseColor("#6EE7B7"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+      })
+      savedSubtitle = TextView(this@QuickAiOverlayActivity).apply {
+        text = "Widgets updated"
+        setTextColor(Color.parseColor(theme.thread))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setPadding(0, dp(4), 0, 0)
+      }
+      addView(savedSubtitle)
+    }
+  }
+
+  private fun showLockedState() {
+    errorText.text = "App Lock is enabled. Open Pitaka to unlock first."
+    errorText.visibility = View.VISIBLE
+    promptInput.isEnabled = false
+    parseLabel.text = "Open App"
+    parseBtn.setOnClickListener {
+      startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("pitaka://ai")).apply {
+        setPackage(packageName)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+      })
+      finish()
+    }
+  }
+
+  private fun handleParse() {
+    if (isParsing) return
+    val text = promptInput.text?.toString()?.trim().orEmpty()
+    if (text.isEmpty()) {
+      showError("Type a transaction first (e.g. \"coffee 150 cash\").")
+      return
+    }
+    if (!isOnline()) {
+      showError("No internet connection. Connect to Wi-Fi or data and try again.")
+      return
+    }
+
+    errorText.visibility = View.GONE
+    isParsing = true
+    parseSpinner.visibility = View.VISIBLE
+    parseLabel.text = "Parsing..."
+    parseBtn.alpha = 0.8f
+
+    val walletNames = wallets.map { it.name }
+    executor.execute {
+      val result = callEdgeFunction(text, walletNames)
+      mainHandler.post {
+        isParsing = false
+        parseSpinner.visibility = View.GONE
+        parseLabel.text = "✦  Parse"
+        parseBtn.alpha = 1f
+
+        if (result.error != null) {
+          showError(result.error)
+          return@post
+        }
+        if (result.drafts.isEmpty()) {
+          showError("No transactions found. Include an amount (e.g. \"coffee 150 cash\").")
+          return@post
+        }
+
+        drafts = result.drafts.toMutableList()
+        renderPreviewRows()
+        hideKeyboard()
+        stepInput.visibility = View.GONE
+        stepPreview.visibility = View.VISIBLE
+      }
+    }
+  }
+
+  private data class ParseResult(val drafts: List<DraftTx> = emptyList(), val error: String? = null)
+
+  private fun callEdgeFunction(text: String, walletNames: List<String>): ParseResult {
+    var conn: HttpURLConnection? = null
+    return try {
+      val payload = JSONObject().apply {
+        put("text", text)
+        put("wallets", JSONArray(walletNames))
+        put("expenseCategories", JSONArray(EXPENSE_CATEGORIES.map { it.first }))
+        put("incomeCategories", JSONArray(INCOME_CATEGORIES.map { it.first }))
+        put("localNowIso", toLocalIsoWithOffset(Date()))
+      }
+      val url = URL("${supabaseUrl.trimEnd('/')}/functions/v1/parse-transactions")
+      conn = (url.openConnection() as HttpURLConnection).apply {
+        requestMethod = "POST"
+        connectTimeout = 8000
+        readTimeout = 15000
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+        setRequestProperty("apikey", supabaseKey)
+        setRequestProperty("Authorization", "Bearer $supabaseKey")
+      }
+      conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+
+      val code = conn.responseCode
+      val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+      val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+      if (code !in 200..299) {
+        val msg = runCatching { JSONObject(body).optString("error") }.getOrNull()
+        return ParseResult(
+          error = if (!msg.isNullOrBlank()) msg else "Could not reach AI parser (HTTP $code)."
+        )
+      }
+
+      val root = JSONObject(body)
+      root.optString("error").takeIf { it.isNotBlank() }?.let {
+        return ParseResult(error = it)
+      }
+      val arr = root.optJSONArray("transactions") ?: JSONArray()
+      val parsed = mutableListOf<DraftTx>()
+      for (i in 0 until arr.length()) {
+        val item = arr.optJSONObject(i) ?: continue
+        val type = when (item.optString("type")) {
+          "income" -> "income"
+          "transfer" -> "transfer"
+          else -> "expense"
+        }
+        val walletName = item.optString("wallet")
+        val srcId = matchWalletId(walletName) ?: if (wallets.size == 1) wallets[0].id else wallets.firstOrNull()?.id
+        var destId = if (type == "transfer") matchWalletId(item.optString("destWallet")) else null
+        if (type == "transfer" && destId == srcId) {
+          destId = wallets.firstOrNull { it.id != srcId }?.id
+        }
+
+        val validCats = when (type) {
+          "transfer" -> listOf("Transfer")
+          "income" -> INCOME_CATEGORIES.map { it.first }
+          else -> EXPENSE_CATEGORIES.map { it.first }
+        }
+        val rawCat = item.optString("category")
+        val category = validCats.firstOrNull { it.equals(rawCat, ignoreCase = true) }
+          ?: validCats.firstOrNull()
+          ?: "Other"
+        val icon = resolveIcon(type, category)
+        val amount = ((item.optDouble("amount", 0.0)) * 100.0).roundToInt() / 100.0
+        if (amount <= 0.0) continue
+
+        val occurred = item.optString("occurredAt").takeIf { it.isNotBlank() }
+          ?: toUtcIso(Date())
+
+        parsed.add(
+          DraftTx(
+            type = type,
+            title = item.optString("title").trim().ifBlank { category },
+            amount = amount,
+            category = category,
+            icon = icon,
+            walletId = srcId,
+            destWalletId = destId,
+            occurredAtIso = occurred,
+            included = true
+          )
+        )
+      }
+      ParseResult(drafts = parsed)
+    } catch (_: Throwable) {
+      ParseResult(error = "Network error contacting AI parser. Check your connection.")
+    } finally {
+      conn?.disconnect()
+    }
+  }
+
+  private fun renderPreviewRows() {
+    previewList.removeAllViews()
+    var activeCount = 0
+    drafts.forEachIndexed { idx, d ->
+      if (d.included) activeCount++
+      val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        alpha = if (d.included) 1f else 0.48f
+        background = GradientDrawable().apply {
+          cornerRadius = dp(14).toFloat()
+          setColor(Color.parseColor("#30000000"))
+          setStroke(dp(1), Color.parseColor("#2AFFFFFF"))
+        }
+        layoutParams = LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT,
+          ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply {
+          if (idx > 0) topMargin = dp(8)
+        }
+        setOnClickListener {
+          d.included = !d.included
+          renderPreviewRows()
+        }
+      }
+
+      // Checkbox
+      val check = TextView(this).apply {
+        text = if (d.included) "✓" else ""
+        setTextColor(Color.parseColor("#121A2D"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(10) }
+        background = GradientDrawable().apply {
+          cornerRadius = dp(6).toFloat()
+          setColor(Color.parseColor(if (d.included) "#F6F4EE" else "#20FFFFFF"))
+          setStroke(dp(1), Color.parseColor(if (d.included) "#F6F4EE" else "#60FFFFFF"))
+        }
+      }
+      row.addView(check)
+
+      val textCol = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+      }
+      textCol.addView(TextView(this).apply {
+        text = d.title
+        setTextColor(Color.parseColor("#F6F7F2"))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+      })
+      val srcName = wallets.firstOrNull { it.id == d.walletId }?.name ?: "No wallet"
+      val dstName = if (d.type == "transfer") {
+        wallets.firstOrNull { it.id == d.destWalletId }?.name ?: "?"
+      } else null
+      val metaStr = if (d.type == "transfer") {
+        "Transfer · $srcName → $dstName"
+      } else {
+        "${d.category} · $srcName"
+      }
+      textCol.addView(TextView(this).apply {
+        text = metaStr
+        setTextColor(Color.parseColor(theme.thread))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+      })
+      row.addView(textCol)
+
+      val prefix = when (d.type) {
+        "income" -> "+"
+        else -> "-"
+      }
+      val amountCol = if (d.type == "income") "#6EE7B7" else "#F6F7F2"
+      row.addView(TextView(this).apply {
+        text = "$prefix${formatMoney(d.amount)}"
+        setTextColor(Color.parseColor(amountCol))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        setPadding(dp(10), 0, 0, 0)
+      })
+
+      previewList.addView(row)
+    }
+
+    saveLabel.text = when {
+      activeCount <= 0 -> "Select entry"
+      activeCount == 1 -> "Save"
+      else -> "Save $activeCount"
+    }
+    saveBtn.isEnabled = activeCount > 0
+    saveBtn.alpha = if (activeCount > 0) 1f else 0.55f
+  }
+
+  private fun handleSave() {
+    if (isSaving) return
+    val toSave = drafts.filter { it.included && it.walletId != null }
+    if (toSave.isEmpty()) return
+
+    isSaving = true
+    saveBtn.alpha = 0.7f
+    saveLabel.text = "Saving..."
+
+    executor.execute {
+      val savedCount = saveDraftsToSqliteAndRefreshWidgets(toSave)
+      mainHandler.post {
+        isSaving = false
+        if (savedCount <= 0) {
+          saveBtn.alpha = 1f
+          saveLabel.text = "Save"
+          showError("Could not save transaction. Please open Pitaka and try again.")
+          stepPreview.visibility = View.GONE
+          stepInput.visibility = View.VISIBLE
+          return@post
+        }
+
+        savedSubtitle.text = if (savedCount == 1) {
+          "1 transaction added · Widgets updated"
+        } else {
+          "$savedCount transactions added · Widgets updated"
+        }
+        stepPreview.visibility = View.GONE
+        stepSaved.visibility = View.VISIBLE
+        mainHandler.postDelayed({ dismissOverlay() }, 650)
+      }
+    }
+  }
+
+  private fun saveDraftsToSqliteAndRefreshWidgets(items: List<DraftTx>): Int {
+    val dbFile = File(filesDir, "SQLite/my_wallet_v2.db")
+    if (!dbFile.exists()) return 0
+
+    var db: SQLiteDatabase? = null
+    var saved = 0
+    try {
+      db = SQLiteDatabase.openDatabase(
+        dbFile.absolutePath,
+        null,
+        SQLiteDatabase.OPEN_READWRITE
+      )
+      db.enableWriteAheadLogging()
+      db.beginTransaction()
+
+      val nowIso = toUtcIso(Date())
+      val stamp = System.currentTimeMillis()
+      var maxId = 0L
+      db.rawQuery("SELECT COALESCE(MAX(id), 0) FROM activities", null).use { c ->
+        if (c.moveToFirst()) maxId = c.getLong(0)
+      }
+      val baseId = max(stamp, maxId + 1)
+
+      val deltaMap = mutableMapOf<Long, Double>()
+      val walletMap = wallets.associateBy { it.id }
+
+      items.forEachIndexed { idx, d ->
+        val src = walletMap[d.walletId] ?: return@forEachIndexed
+        val dst = if (d.type == "transfer") walletMap[d.destWalletId] else null
+        if (d.type == "transfer" && (dst == null || dst.id == src.id)) return@forEachIndexed
+
+        val parsedDate = parseIsoToDate(d.occurredAtIso) ?: Date()
+        val labelDate = formatActivityDateLabel(parsedDate)
+        val signedAmount = if (d.type == "income") abs(d.amount) else -abs(d.amount)
+        val kind = if (d.type == "transfer") "Transfer" else d.category
+
+        deltaMap[src.id] = (deltaMap[src.id] ?: 0.0) + signedAmount
+        if (dst != null) {
+          deltaMap[dst.id] = (deltaMap[dst.id] ?: 0.0) + abs(d.amount)
+        }
+
+        db.execSQL(
+          """
+          INSERT INTO activities
+            (id, local_id, wallet_local_id, dest_wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at, synced)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 0)
+          """.trimIndent(),
+          arrayOf(
+            baseId + idx,
+            "tx-ai-$stamp-$idx",
+            src.localId,
+            dst?.localId ?: "",
+            d.title,
+            src.name,
+            labelDate,
+            signedAmount,
+            d.icon,
+            kind,
+            d.occurredAtIso,
+            nowIso
+          )
+        )
+        saved++
+      }
+
+      deltaMap.forEach { (wid, delta) ->
+        db.execSQL(
+          "UPDATE wallets SET balance = ROUND(balance + ?, 2), updated_at = ?, synced = 0 WHERE id = ?",
+          arrayOf(delta, nowIso, wid)
+        )
+      }
+
+      if (saved > 0) {
+        db.execSQL(
+          "INSERT OR REPLACE INTO kv_settings (key, value) VALUES ('quick_ai_dirty', '1')"
+        )
+      }
+
+      db.setTransactionSuccessful()
+      db.endTransaction()
+
+      // Immediately refresh all home screen widgets from updated SQLite state
+      if (saved > 0) {
+        refreshAllWidgetSnapshots(db)
+      }
+    } catch (_: Throwable) {
+      runCatching {
+        if (db?.inTransaction() == true) db.endTransaction()
+      }
+      return 0
+    } finally {
+      runCatching { db?.close() }
+    }
+    return saved
+  }
+
+  private fun refreshAllWidgetSnapshots(db: SQLiteDatabase) {
+    val updatedWallets = mutableListOf<WalletRow>()
+    db.rawQuery(
+      "SELECT id, local_id, name, type, balance, logo_key, tone, is_hidden FROM wallets ORDER BY sort_order ASC, id ASC",
+      null
+    ).use { c ->
+      while (c.moveToNext()) {
+        val hidden = if (c.isNull(7)) false else c.getInt(7) == 1
+        if (hidden) continue
+        updatedWallets.add(
+          WalletRow(
+            id = c.getLong(0),
+            localId = c.getString(1) ?: "",
+            name = c.getString(2) ?: "Wallet",
+            type = c.getString(3) ?: "Bank",
+            balance = c.getDouble(4),
+            logoKey = c.getString(5) ?: "",
+            tone = c.getString(6) ?: "blue",
+            isHidden = false
+          )
+        )
+      }
+    }
+
+    val now = Calendar.getInstance()
+    val curYear = now.get(Calendar.YEAR)
+    val curMonth = now.get(Calendar.MONTH)
+    val curDay = now.get(Calendar.DAY_OF_MONTH)
+    val monthLabel = SimpleDateFormat("MMMM", Locale.US).format(now.time)
+    val shortMonthLabel = SimpleDateFormat("MMM", Locale.US).format(now.time)
+
+    var earned = 0.0
+    var spent = 0.0
+    var todaySpent = 0.0
+    db.rawQuery(
+      "SELECT amount, kind, dest_wallet_local_id, occurred_at FROM activities",
+      null
+    ).use { c ->
+      while (c.moveToNext()) {
+        val kind = c.getString(1) ?: ""
+        val destLocal = c.getString(2) ?: ""
+        if (kind == "Transfer" || kind == "Adjustment" || destLocal.isNotBlank()) continue
+        val amt = c.getDouble(0)
+        val dt = parseIsoToDate(c.getString(3) ?: "") ?: continue
+        val cal = Calendar.getInstance().apply { time = dt }
+        if (cal.get(Calendar.YEAR) == curYear && cal.get(Calendar.MONTH) == curMonth) {
+          if (amt > 0) earned += amt
+          else {
+            spent += abs(amt)
+            if (cal.get(Calendar.DAY_OF_MONTH) == curDay) todaySpent += abs(amt)
+          }
+        }
+      }
+    }
+
+    val total = updatedWallets.sumOf { it.balance }
+    val monthNet = earned - spent
+    val savedRate = if (earned > 0) max(0, ((monthNet / earned) * 100.0).roundToInt()) else null
+    val hasBudget = monthlyBudget != null && monthlyBudget!! > 0
+    val budgetRatio = if (hasBudget) (spent / monthlyBudget!!).coerceIn(0.0, 1.0) else 0.0
+    val remaining = if (hasBudget) monthlyBudget!! - spent else 0.0
+    val isOver = hasBudget && remaining < 0
+    val budgetBarColor = when {
+      !hasBudget -> "#6ee7b7"
+      isOver -> "#fda4af"
+      spent / monthlyBudget!! >= 0.8 -> "#fcd34d"
+      else -> "#6ee7b7"
+    }
+
+    val mask = hideBalances || hasAppLockPin
+    val prefs = getSharedPreferences(WIDGET_PREFS_NAME, Context.MODE_PRIVATE)
+    val ed = prefs.edit()
+
+    fun updateJson(key: String, patch: (JSONObject) -> Unit) {
+      val cur = prefs.getString(key, null) ?: return
+      runCatching {
+        val obj = JSONObject(cur)
+        patch(obj)
+        ed.putString(key, obj.toString())
+      }
+    }
+
+    val countText = if (updatedWallets.size == 1) "1 card in your wallet" else "${updatedWallets.size} cards in your wallet"
+    val countShort = if (updatedWallets.size == 1) "1 card" else "${updatedWallets.size} cards"
+    val spentTodayText = if (mask) "••••" else if (todaySpent > 0) "-${formatMoney(todaySpent)}" else "₱0.00"
+    val monthNetText = if (mask) "••••" else "${if (monthNet > 0) "+" else if (monthNet < 0) "-" else ""}${formatMoney(abs(monthNet))}"
+    val monthNetColor = if (mask || monthNet == 0.0) "#f6f7f2" else if (monthNet > 0) "#6ee7b7" else "#fda4af"
+    val savedText = if (mask) "••••" else if (savedRate != null) "$savedRate%" else "—"
+    val budgetTitle = if (hasBudget) { if (isOver) "Over budget" else "${((spent / monthlyBudget!!) * 100.0).roundToInt()}% used" } else "Monthly budget"
+    val budgetDetail = when {
+      mask -> "••••"
+      hasBudget && isOver -> "Over by ${formatMoney(abs(remaining))}"
+      hasBudget -> "${formatMoney(remaining)} left"
+      else -> "Tap to set ›"
+    }
+    val budgetShortDetail = when {
+      mask -> "••••"
+      hasBudget && isOver -> "Over"
+      hasBudget -> "${((spent / monthlyBudget!!) * 100.0).roundToInt()}%"
+      else -> "Set ›"
+    }
+
+    updateJson("__expo_widgets_QuickLogWidget_props") {
+      it.put("balanceText", if (mask) "₱ ••••••" else formatMoney(total))
+      it.put("walletCountText", countText)
+    }
+    updateJson("__expo_widgets_QuickLogCompactWidget_props") {
+      it.put("balanceText", if (mask) "₱ •••••" else formatMoney(total))
+      it.put("walletCountShort", countShort)
+    }
+    updateJson("__expo_widgets_MonthlyPulseWidget_props") {
+      it.put("monthLabel", monthLabel)
+      it.put("spentTodayText", spentTodayText)
+      it.put("monthNetText", monthNetText)
+      it.put("monthNetColor", monthNetColor)
+      it.put("savedText", savedText)
+      it.put("savedColor", if (mask || savedRate == null) theme.thread else "#f6f7f2")
+      it.put("budgetTitle", budgetTitle)
+      it.put("budgetDetail", budgetDetail)
+      it.put("budgetRatio", if (mask) 0.0 else budgetRatio)
+      it.put("budgetBarColor", budgetBarColor)
+    }
+    updateJson("__expo_widgets_MonthlyPulseCompactWidget_props") {
+      it.put("shortMonthLabel", shortMonthLabel)
+      it.put("spentTodayText", spentTodayText)
+      it.put("monthNetText", monthNetText)
+      it.put("monthNetColor", monthNetColor)
+      it.put("budgetShortTitle", if (hasBudget && isOver) "Over" else "Budget")
+      it.put("budgetShortDetail", budgetShortDetail)
+      it.put("budgetRatio", if (mask) 0.0 else budgetRatio)
+      it.put("budgetBarColor", budgetBarColor)
+    }
+    updateJson("__expo_widgets_WalletsStackWidget_props") { obj ->
+      obj.put("totalBalanceText", if (mask) "₱ ••••••" else formatMoney(total))
+      obj.put("cardsCountText", countShort)
+      val front = if (updatedWallets.size > 3) updatedWallets.takeLast(3) else updatedWallets
+      listOf("c0", "c1", "c2").forEachIndexed { idx, slotKey ->
+        val w = front.getOrNull(idx)
+        val slot = JSONObject()
+        if (w == null) {
+          slot.put("present", false)
+          slot.put("name", "")
+          slot.put("balanceText", "")
+          slot.put("cardBgRes", "")
+          slot.put("logoRes", "")
+          slot.put("fallbackColor", "#243b50")
+        } else {
+          val key = resolveWalletCardKey(w)
+          slot.put("present", true)
+          slot.put("name", w.name)
+          slot.put("balanceText", if (mask) "₱ ••••" else formatMoney(w.balance))
+          slot.put("cardBgRes", if (key != null) "widget_card_$key" else "")
+          slot.put("logoRes", if (key != null) "widget_logo_$key" else "")
+          slot.put("fallbackColor", TONE_HEX[w.tone] ?: "#243b50")
+        }
+        obj.put(slotKey, slot)
+      }
+    }
+    ed.commit()
+
+    // Broadcast APPWIDGET_UPDATE to all 5 providers so Glance redraws immediately
+    val mgr = AppWidgetManager.getInstance(this)
+    val providers = listOf(
+      QuickLogWidgetProvider::class.java,
+      MonthlyPulseWidgetProvider::class.java,
+      QuickLogCompactWidgetProvider::class.java,
+      MonthlyPulseCompactWidgetProvider::class.java,
+      WalletsStackWidgetProvider::class.java
+    )
+    providers.forEach { cls ->
+      val cn = ComponentName(this, cls)
+      val ids = mgr.getAppWidgetIds(cn)
+      if (ids.isNotEmpty()) {
+        sendBroadcast(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).apply {
+          component = cn
+          putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+        })
+      }
+    }
+  }
+
+  private fun showError(msg: String) {
+    errorText.text = msg
+    errorText.visibility = View.VISIBLE
+  }
+
+  private fun dismissOverlay() {
+    hideKeyboard()
+    cardContainer.animate()
+      .alpha(0f)
+      .translationY(dp(24).toFloat())
+      .setDuration(150)
+      .withEndAction {
+        finish()
+        overridePendingTransition(0, 0)
+      }
+      .start()
+  }
+
+  private fun showKeyboard(view: View) {
+    view.requestFocus()
+    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+    imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+  }
+
+  private fun hideKeyboard() {
+    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+    imm?.hideSoftInputFromWindow(cardContainer.windowToken, 0)
+  }
+
+  private fun isOnline(): Boolean {
+    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+    val net = cm.activeNetwork ?: return false
+    val caps = cm.getNetworkCapabilities(net) ?: return false
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+  }
+
+  private fun matchWalletId(raw: String?): Long? {
+    val target = (raw ?: "").trim().lowercase(Locale.US)
+    if (target.isEmpty()) return null
+    wallets.firstOrNull { it.name.trim().lowercase(Locale.US) == target }?.let { return it.id }
+    return wallets.firstOrNull {
+      val wn = it.name.trim().lowercase(Locale.US)
+      wn.contains(target) || target.contains(wn)
+    }?.id
+  }
+
+  private fun resolveIcon(type: String, category: String): String {
+    if (type == "transfer") return "swap"
+    val list = if (type == "income") INCOME_CATEGORIES else EXPENSE_CATEGORIES
+    return list.firstOrNull { it.first.equals(category, ignoreCase = true) }?.second
+      ?: if (type == "income") "arrow-down" else "bag"
+  }
+
+  private fun resolveWalletCardKey(w: WalletRow): String? {
+    val raw = w.logoKey.split("|")[0].trim().lowercase(Locale.US)
+    if (raw.isNotEmpty() && PRESET_KEYS.contains(raw)) return raw
+    val norm = w.name.lowercase(Locale.US).replace(Regex("[^a-z]"), "")
+    return listOf("gcash", "maya", "gotyme", "bpi", "bdo", "unionbank", "metrobank", "cash")
+      .firstOrNull { norm.contains(it) }
+  }
+
+  private fun formatMoney(value: Double): String {
+    val nf = NumberFormat.getNumberInstance(Locale.US).apply {
+      minimumFractionDigits = 2
+      maximumFractionDigits = 2
+    }
+    return "₱${nf.format(value)}"
+  }
+
+  private fun formatActivityDateLabel(date: Date): String {
+    val now = Calendar.getInstance()
+    val target = Calendar.getInstance().apply { time = date }
+    val timeStr = SimpleDateFormat("h:mm a", Locale.US).format(date)
+
+    fun sameDay(a: Calendar, b: Calendar) =
+      a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+        a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
+    if (sameDay(target, now)) return "Today · $timeStr"
+    val yest = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    if (sameDay(target, yest)) return "Yesterday · $timeStr"
+    val tmrw = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+    if (sameDay(target, tmrw)) return "Tomorrow · $timeStr"
+
+    val pattern = if (target.get(Calendar.YEAR) == now.get(Calendar.YEAR)) "MMM d" else "MMM d, yyyy"
+    val datePart = SimpleDateFormat(pattern, Locale.US).format(date)
+    return "$datePart · $timeStr"
+  }
+
+  private fun parseIsoToDate(iso: String): Date? {
+    val patterns = listOf(
+      "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+      "yyyy-MM-dd'T'HH:mm:ssXXX",
+      "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+      "yyyy-MM-dd'T'HH:mm:ss'Z'",
+      "yyyy-MM-dd'T'HH:mm:ss"
+    )
+    for (p in patterns) {
+      runCatching {
+        val sdf = SimpleDateFormat(p, Locale.US)
+        if (p.endsWith("'Z'")) sdf.timeZone = TimeZone.getTimeZone("UTC")
+        return sdf.parse(iso)
+      }
+    }
+    return null
+  }
+
+  private fun toUtcIso(date: Date): String {
+    val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+    sdf.timeZone = TimeZone.getTimeZone("UTC")
+    return sdf.format(date)
+  }
+
+  private fun toLocalIsoWithOffset(date: Date): String {
+    val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
+    return sdf.format(date)
+  }
+
+  private fun drawableId(name: String): Int =
+    resources.getIdentifier(name, "drawable", packageName)
+
+  private fun dp(value: Int): Int =
+    TypedValue.applyDimension(
+      TypedValue.COMPLEX_UNIT_DIP,
+      value.toFloat(),
+      resources.displayMetrics
+    ).roundToInt()
+
+  companion object {
+    private const val WIDGET_PREFS_NAME = "expo.modules.widgets"
+    private const val QUICK_AI_PREFS_NAME = "pitaka_quick_ai_prefs"
+    private const val DEFAULT_SUPABASE_URL = "https://tpgwjpeqgoqveusjkmpw.supabase.co"
+    private const val DEFAULT_SUPABASE_KEY = "sb_publishable_SMCpwgaWmMiAO7Zy9fS_Dg_KZnyCeLD"
+
+    private val LEATHER_THEMES = mapOf(
+      "navy" to LeatherTheme("navy", "#486077", "#243b50", "#142638", "#132536", "#a2b0bd"),
+      "brown" to LeatherTheme("brown", "#ab7c55", "#835638", "#45291b", "#45291b", "#e0c3a6"),
+      "black" to LeatherTheme("black", "#55595c", "#292b2c", "#121414", "#121414", "#b7b9b6"),
+      "green" to LeatherTheme("green", "#5d725c", "#354b3d", "#1d2d23", "#1d2d23", "#bdc9b6"),
+      "red" to LeatherTheme("red", "#a64f4f", "#702729", "#3c1518", "#3c1518", "#e1babc"),
+      "tan" to LeatherTheme("tan", "#c9a273", "#a67443", "#694227", "#694227", "#f0d7b6")
+    )
+
+    private val PRESET_KEYS = setOf(
+      "bdo", "bpi", "cash", "chinabank", "cimb", "coinsph", "eastwest", "gcash",
+      "gotyme", "grabpay", "landbank", "maribank", "maya", "metrobank", "ownbank",
+      "paypal", "pnb", "psbank", "rcbc", "securitybank", "shopeepay", "tonik",
+      "unionbank", "unobank", "wise"
+    )
+
+    private val TONE_HEX = mapOf(
+      "blue" to "#2d5a9e",
+      "lime" to "#74804a",
+      "yellow" to "#e2c37c",
+      "mint" to "#446a56",
+      "lilac" to "#676c8e",
+      "navy" to "#3b5269",
+      "coral" to "#9e6346",
+      "ocean" to "#246e78",
+      "plum" to "#644478",
+      "sunset" to "#c2925b",
+      "graphite" to "#4a4e53",
+      "rose" to "#8f3b43"
+    )
+
+    private val EXPENSE_CATEGORIES = listOf(
+      "Food" to "cup",
+      "Groceries" to "cart",
+      "Transport" to "car",
+      "Bills" to "bolt",
+      "Internet" to "wifi",
+      "Rent" to "home",
+      "Shopping" to "bag",
+      "Health" to "heart",
+      "Debt" to "card",
+      "Loan" to "bank",
+      "Leisure" to "film",
+      "Subs" to "sync",
+      "Education" to "book",
+      "Family" to "users",
+      "Other" to "more"
+    )
+
+    private val INCOME_CATEGORIES = listOf(
+      "Salary" to "briefcase",
+      "Freelance" to "phone",
+      "Business" to "cash",
+      "Bonus" to "star",
+      "Allowance" to "wallet",
+      "Interest" to "trend",
+      "Cashback" to "tag",
+      "Repayment" to "swap",
+      "Loan" to "bank",
+      "Gift" to "gift",
+      "Refund" to "arrow-down",
+      "Other" to "more"
+    )
+  }
+}

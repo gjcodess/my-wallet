@@ -355,6 +355,17 @@ export async function saveSettingToSQLite(key: string, value: string): Promise<v
   );
 }
 
+/** Returns true and clears the flag if QuickAiOverlayActivity saved rows while backgrounded. */
+export async function consumeQuickAiDirtyFlag(): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM kv_settings WHERE key = 'quick_ai_dirty'"
+  );
+  if (row?.value !== "1") return false;
+  await db.runAsync("DELETE FROM kv_settings WHERE key = 'quick_ai_dirty'");
+  return true;
+}
+
 export async function saveWalletsToSQLite(wallets: Wallet[]): Promise<void> {
   const db = await getDb();
   const now = new Date().toISOString();

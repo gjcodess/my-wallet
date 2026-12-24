@@ -79,6 +79,7 @@ import {
   saveWalletsToSQLite,
   restoreLocalStateToSQLite,
   eraseAllLocalData,
+  consumeQuickAiDirtyFlag,
 } from "./src/lib/sqlite";
 import {
   buildBackupPayload,
@@ -651,6 +652,30 @@ export default function App() {
       sub.remove();
     };
   }, []);
+
+  // 2b. Reload SQLite if widget Quick AI overlay added transactions while backgrounded
+  useEffect(() => {
+    if (!dbReady) return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState !== "active") return;
+      void (async () => {
+        try {
+          const dirty = await consumeQuickAiDirtyFlag();
+          if (!dirty) return;
+          const fresh = await loadLocalState();
+          skipInitialPersistRef.current.wallets = true;
+          skipInitialPersistRef.current.activities = true;
+          setWallets(fresh.wallets);
+          setActivityItems(fresh.activities);
+        } catch {
+          // Ignore transient foreground read error
+        }
+      })();
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [dbReady]);
 
   // 3. Persist changes to SQLite
   useEffect(() => {

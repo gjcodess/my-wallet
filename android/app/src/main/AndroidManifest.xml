@@ -31,6 +31,23 @@
         <data android:scheme="pitaka"/>
       </intent-filter>
     </activity>
+    <activity
+      android:name=".QuickAiOverlayActivity"
+      android:theme="@style/Theme.Pitaka.QuickAiOverlay"
+      android:taskAffinity=""
+      android:excludeFromRecents="true"
+      android:launchMode="singleInstance"
+      android:finishOnTaskLaunch="true"
+      android:windowSoftInputMode="adjustResize|stateVisible"
+      android:exported="true"
+      android:screenOrientation="portrait">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="pitaka-ai"/>
+      </intent-filter>
+    </activity>
     <receiver android:name=".QuickLogWidgetProvider" android:exported="true" android:label="@string/quick_log_widget_display_name">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>

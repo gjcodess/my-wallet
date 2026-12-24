@@ -153,7 +153,7 @@ function QuickLogWidgetView(
                 width(142),
                 height(45),
                 cornerRadius(14),
-                openURL('pitaka://ai'),
+                openURL('pitaka-ai://quick'),
               ]}
             >
               <Image
