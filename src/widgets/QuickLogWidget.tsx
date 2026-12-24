@@ -1,5 +1,7 @@
 import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
 import {
+  background,
+  clickable,
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
@@ -22,6 +24,8 @@ export type QuickLogWidgetProps = {
   cardBgRes: string;
   pillDarkRes: string;
   pillLightRes: string;
+  isHidden?: boolean;
+  appLocked?: boolean;
 };
 
 const DEFAULT_PROPS: QuickLogWidgetProps = {
@@ -36,6 +40,8 @@ const DEFAULT_PROPS: QuickLogWidgetProps = {
   cardBgRes: 'widget_leather_navy',
   pillDarkRes: 'widget_pill_navy',
   pillLightRes: 'widget_pill_light',
+  isHidden: false,
+  appLocked: false,
 };
 
 function QuickLogWidgetView(
@@ -55,7 +61,12 @@ function QuickLogWidgetView(
     cardBgRes: props?.cardBgRes ?? 'widget_leather_navy',
     pillDarkRes: props?.pillDarkRes ?? 'widget_pill_navy',
     pillLightRes: props?.pillLightRes ?? 'widget_pill_light',
+    isHidden: props?.isHidden ?? false,
+    appLocked: props?.appLocked ?? false,
   };
+  const masked = Boolean(data.appLocked || data.isHidden);
+  const displayBalance = masked ? '₱ ••••••' : data.balanceText;
+  const eyeIcon = masked ? 'widget_icon_eye_off' : 'widget_icon_eye';
 
   return (
     <Box
@@ -85,12 +96,36 @@ function QuickLogWidgetView(
               />
             </Box>
             <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
-              <Text
-                color={data.threadColor}
-                style={{ fontSize: 10, fontWeight: '700' }}
-              >
-                AVAILABLE FUNDS
-              </Text>
+              <Row verticalAlignment="center">
+                <Text
+                  color={data.threadColor}
+                  style={{ fontSize: 10, fontWeight: '700' }}
+                >
+                  AVAILABLE FUNDS
+                </Text>
+                <Spacer modifiers={[width(8)]} />
+                <Box
+                  contentAlignment="center"
+                  modifiers={[
+                    width(24),
+                    height(24),
+                    cornerRadius(99),
+                    background('#ffffff1f'),
+                    clickable(
+                      (() => {
+                        if (data.appLocked) return {};
+                        return { isHidden: !data.isHidden };
+                      }) as unknown as () => void
+                    ),
+                  ]}
+                >
+                  <Image
+                    source={{ uri: eyeIcon }}
+                    contentScale="fit"
+                    modifiers={[width(13), height(13)]}
+                  />
+                </Box>
+              </Row>
             </Box>
           </Box>
 
@@ -101,7 +136,7 @@ function QuickLogWidgetView(
             maxLines={1}
             style={{ fontSize: 31, fontWeight: '800', textAlign: 'center' }}
           >
-            {data.balanceText}
+            {displayBalance}
           </Text>
 
           <Spacer modifiers={[height(2)]} />

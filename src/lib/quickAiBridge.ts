@@ -22,6 +22,7 @@ export type PendingQuickAiTx = {
 type QuickAiNativeBridge = {
   saveSnapshot: (snapshotJson: string) => void;
   consumePendingTransactions: () => Promise<string>;
+  getWidgetVisibilityState?: () => string;
 };
 
 const bridge: QuickAiNativeBridge | null =
@@ -82,6 +83,25 @@ export function syncQuickAiSnapshot(params: {
     bridge.saveSnapshot(JSON.stringify(payload));
   } catch {
     // Ignore transient bridge errors
+  }
+}
+
+export function getWidgetVisibilityMap(): Record<string, boolean> {
+  if (!bridge || typeof bridge.getWidgetVisibilityState !== "function") {
+    return {};
+  }
+  try {
+    const raw = bridge.getWidgetVisibilityState();
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "boolean") out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
   }
 }
 

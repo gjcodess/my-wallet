@@ -1,5 +1,7 @@
 import { Box, Column, Image, Spacer, Text } from '@expo/ui/jetpack-compose';
 import {
+  background,
+  clickable,
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
@@ -18,6 +20,8 @@ export type QuickLogCompactWidgetProps = {
   cardBgRes: string;
   pillDarkRes: string;
   pillLightRes: string;
+  isHidden?: boolean;
+  appLocked?: boolean;
 };
 
 const DEFAULT_PROPS: QuickLogCompactWidgetProps = {
@@ -28,6 +32,8 @@ const DEFAULT_PROPS: QuickLogCompactWidgetProps = {
   cardBgRes: 'widget_leather_sq_navy',
   pillDarkRes: 'widget_pill_sq_navy',
   pillLightRes: 'widget_pill_sq_light',
+  isHidden: false,
+  appLocked: false,
 };
 
 function QuickLogCompactWidgetView(
@@ -43,7 +49,12 @@ function QuickLogCompactWidgetView(
     cardBgRes: props?.cardBgRes ?? 'widget_leather_sq_navy',
     pillDarkRes: props?.pillDarkRes ?? 'widget_pill_sq_navy',
     pillLightRes: props?.pillLightRes ?? 'widget_pill_sq_light',
+    isHidden: props?.isHidden ?? false,
+    appLocked: props?.appLocked ?? false,
   };
+  const masked = Boolean(data.appLocked || data.isHidden);
+  const displayBalance = masked ? '₱ •••••' : data.balanceText;
+  const eyeIcon = masked ? 'widget_icon_eye_off' : 'widget_icon_eye';
 
   return (
     <Box
@@ -66,8 +77,35 @@ function QuickLogCompactWidgetView(
         <Image
           source={{ uri: 'widget_pitaka_title' }}
           contentScale="fit"
-          modifiers={[width(84), height(28)]}
+          modifiers={[width(74), height(24)]}
         />
+      </Box>
+
+      <Box
+        contentAlignment="topEnd"
+        modifiers={[fillMaxSize(), padding(0, 15, 14, 0)]}
+      >
+        <Box
+          contentAlignment="center"
+          modifiers={[
+            width(24),
+            height(24),
+            cornerRadius(99),
+            background('#ffffff1f'),
+            clickable(
+              (() => {
+                if (data.appLocked) return {};
+                return { isHidden: !data.isHidden };
+              }) as unknown as () => void
+            ),
+          ]}
+        >
+          <Image
+            source={{ uri: eyeIcon }}
+            contentScale="fit"
+            modifiers={[width(13), height(13)]}
+          />
+        </Box>
       </Box>
 
       <Box
@@ -88,7 +126,7 @@ function QuickLogCompactWidgetView(
             maxLines={1}
             style={{ fontSize: 20, fontWeight: '800', textAlign: 'center' }}
           >
-            {data.balanceText}
+            {displayBalance}
           </Text>
           <Spacer modifiers={[height(2)]} />
           <Text

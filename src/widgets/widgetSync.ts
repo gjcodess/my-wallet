@@ -8,7 +8,7 @@ import {
   type Wallet,
 } from '../types/wallet';
 import type { ThemeColors } from '../components/SharedUI';
-import { syncQuickAiSnapshot } from '../lib/quickAiBridge';
+import { getWidgetVisibilityMap, syncQuickAiSnapshot } from '../lib/quickAiBridge';
 
 const PRESET_ASSET_KEYS = new Set([
   'bdo',
@@ -127,6 +127,7 @@ export function syncHomeWidgets({
 
   const mask = hidden || isLocked;
   const total = wallets.reduce((sum, w) => sum + w.balance, 0);
+  const visMap = getWidgetVisibilityMap();
   const walletCountText =
     wallets.length === 1
       ? '1 card in your wallet'
@@ -162,13 +163,9 @@ export function syncHomeWidgets({
   const monthNet = earned - spent;
   const savedRate =
     earned > 0 ? Math.max(0, Math.round((monthNet / earned) * 100)) : null;
-  const savedText = mask
-    ? '••••'
-    : savedRate !== null
-      ? `${savedRate}%`
-      : '—';
+  const savedText = savedRate !== null ? `${savedRate}%` : '—';
   const monthNetColor =
-    mask || monthNet === 0
+    monthNet === 0
       ? '#f6f7f2'
       : monthNet > 0
         ? '#6ee7b7'
@@ -185,13 +182,11 @@ export function syncHomeWidgets({
       : `${Math.round((spent / monthlyBudget) * 100)}% used`
     : 'Monthly budget';
 
-  const budgetDetail = mask
-    ? '••••'
-    : hasBudget
-      ? isOver
-        ? `Over by ${money(Math.abs(remaining))}`
-        : `${money(remaining)} left`
-      : 'Tap to set';
+  const budgetDetail = hasBudget
+    ? isOver
+      ? `Over by ${money(Math.abs(remaining))}`
+      : `${money(remaining)} left`
+    : 'Tap to set';
 
   const budgetBarColor = !hasBudget
     ? '#6ee7b7'
@@ -205,26 +200,18 @@ export function syncHomeWidgets({
     const leatherId = leather.id || 'navy';
     const walletCountShort =
       wallets.length === 1 ? '1 card' : `${wallets.length} cards`;
-    const spentTodayText = mask
-      ? '••••'
-      : todaySpent > 0
-        ? `-${money(todaySpent)}`
-        : '₱0.00';
-    const monthNetText = mask
-      ? '••••'
-      : `${monthNet > 0 ? '+' : monthNet < 0 ? '-' : ''}${money(
-          Math.abs(monthNet)
-        )}`;
-    const budgetShortDetail = mask
-      ? '••••'
-      : hasBudget
-        ? isOver
-          ? 'Over'
-          : `${Math.round((spent / monthlyBudget) * 100)}%`
-        : 'Set';
+    const spentTodayText = todaySpent > 0 ? `-${money(todaySpent)}` : '₱0.00';
+    const monthNetText = `${monthNet > 0 ? '+' : monthNet < 0 ? '-' : ''}${money(
+      Math.abs(monthNet)
+    )}`;
+    const budgetShortDetail = hasBudget
+      ? isOver
+        ? 'Over'
+        : `${Math.round((spent / monthlyBudget) * 100)}%`
+      : 'Set';
 
     widgets.quickLog.updateSnapshot({
-      balanceText: mask ? '₱ ••••••' : money(total),
+      balanceText: money(total),
       walletCountText,
       bgColor: leather.colors[1],
       borderColor: leather.edge,
@@ -235,6 +222,8 @@ export function syncHomeWidgets({
       cardBgRes: `widget_leather_${leatherId}`,
       pillDarkRes: `widget_pill_${leatherId}`,
       pillLightRes: 'widget_pill_light',
+      isHidden: visMap.QuickLogWidget ?? false,
+      appLocked: isLocked,
     });
 
     widgets.monthlyPulse.updateSnapshot({
@@ -243,26 +232,30 @@ export function syncHomeWidgets({
       monthNetText,
       monthNetColor,
       savedText,
-      savedColor: mask || savedRate === null ? leather.thread : '#f6f7f2',
+      savedColor: savedRate === null ? leather.thread : '#f6f7f2',
       budgetTitle,
       budgetDetail,
-      budgetRatio: mask ? 0 : budgetRatio,
+      budgetRatio,
       budgetBarColor,
       bgColor: leather.colors[1],
       borderColor: leather.edge,
       threadColor: leather.thread,
       trackColor: leather.colors[0],
       cardBgRes: `widget_leather_${leatherId}`,
+      isHidden: visMap.MonthlyPulseWidget ?? false,
+      appLocked: isLocked,
     });
 
     widgets.quickLogCompact.updateSnapshot({
-      balanceText: mask ? '₱ •••••' : money(total),
+      balanceText: money(total),
       walletCountShort,
       threadColor: leather.thread,
       buttonLightInk: '#121a2d',
       cardBgRes: `widget_leather_sq_${leatherId}`,
       pillDarkRes: `widget_pill_sq_${leatherId}`,
       pillLightRes: 'widget_pill_sq_light',
+      isHidden: visMap.QuickLogCompactWidget ?? false,
+      appLocked: isLocked,
     });
 
     widgets.monthlyPulseCompact.updateSnapshot({
@@ -272,11 +265,13 @@ export function syncHomeWidgets({
       monthNetColor,
       budgetShortTitle: hasBudget && isOver ? 'Over' : 'Budget',
       budgetShortDetail,
-      budgetRatio: mask ? 0 : budgetRatio,
+      budgetRatio,
       budgetBarColor,
       threadColor: leather.thread,
       trackColor: leather.colors[0],
       cardBgRes: `widget_leather_sq_${leatherId}`,
+      isHidden: visMap.MonthlyPulseCompactWidget ?? false,
+      appLocked: isLocked,
     });
 
     const toSlot = (w?: Wallet) => {
@@ -294,7 +289,7 @@ export function syncHomeWidgets({
       return {
         present: true,
         name: w.name,
-        balanceText: mask ? '₱ ••••' : money(w.balance),
+        balanceText: money(w.balance),
         cardBgRes: key ? `widget_card_${key}` : '',
         logoRes: key ? `widget_logo_${key}` : '',
         fallbackColor: tonePalette[w.tone]?.from ?? '#243b50',
@@ -307,7 +302,7 @@ export function syncHomeWidgets({
     const frontCards = wallets.slice(-3);
 
     widgets.walletsStack.updateSnapshot({
-      totalBalanceText: mask ? '₱ ••••••' : money(total),
+      totalBalanceText: money(total),
       cardsCountText,
       threadColor: leather.thread,
       walletBackRes: `widget_wallet_back_${leatherId}`,
@@ -315,6 +310,8 @@ export function syncHomeWidgets({
       c0: toSlot(frontCards[0]),
       c1: toSlot(frontCards[1]),
       c2: toSlot(frontCards[2]),
+      isHidden: visMap.WalletsStackWidget ?? false,
+      appLocked: isLocked,
     });
 
     // Keep QuickAiOverlayActivity snapshot synced lock-free (zero SQLite contention).

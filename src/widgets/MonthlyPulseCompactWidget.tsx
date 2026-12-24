@@ -9,6 +9,7 @@ import {
 } from '@expo/ui/jetpack-compose';
 import {
   background,
+  clickable,
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
@@ -31,6 +32,8 @@ export type MonthlyPulseCompactWidgetProps = {
   threadColor: string;
   trackColor: string;
   cardBgRes: string;
+  isHidden?: boolean;
+  appLocked?: boolean;
 };
 
 const DEFAULT_PROPS: MonthlyPulseCompactWidgetProps = {
@@ -45,6 +48,8 @@ const DEFAULT_PROPS: MonthlyPulseCompactWidgetProps = {
   threadColor: '#a2b0bd',
   trackColor: '#243a4e',
   cardBgRes: 'widget_leather_sq_navy',
+  isHidden: false,
+  appLocked: false,
 };
 
 function MonthlyPulseCompactWidgetView(
@@ -64,8 +69,16 @@ function MonthlyPulseCompactWidgetView(
     threadColor: props?.threadColor ?? '#a2b0bd',
     trackColor: props?.trackColor ?? '#243a4e',
     cardBgRes: props?.cardBgRes ?? 'widget_leather_sq_navy',
+    isHidden: props?.isHidden ?? false,
+    appLocked: props?.appLocked ?? false,
   };
-  const clampedRatio = Math.max(0, Math.min(1, data.budgetRatio || 0));
+  const masked = Boolean(data.appLocked || data.isHidden);
+  const clampedRatio = masked ? 0 : Math.max(0, Math.min(1, data.budgetRatio || 0));
+  const spentTodayDisplay = masked ? '••••' : data.spentTodayText;
+  const monthNetDisplay = masked ? '••••' : data.monthNetText;
+  const monthNetColorDisplay = masked ? '#f6f7f2' : data.monthNetColor;
+  const budgetShortDetailDisplay = masked ? '••••' : data.budgetShortDetail;
+  const eyeIcon = masked ? 'widget_icon_eye_off' : 'widget_icon_eye';
 
   return (
     <Box
@@ -94,13 +107,37 @@ function MonthlyPulseCompactWidgetView(
             />
           </Box>
           <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
-            <Text
-              color={data.threadColor}
-              maxLines={1}
-              style={{ fontSize: 10, fontWeight: '600' }}
-            >
-              {data.shortMonthLabel}
-            </Text>
+            <Row verticalAlignment="center">
+              <Text
+                color={data.threadColor}
+                maxLines={1}
+                style={{ fontSize: 10, fontWeight: '600' }}
+              >
+                {data.shortMonthLabel}
+              </Text>
+              <Spacer modifiers={[width(6)]} />
+              <Box
+                contentAlignment="center"
+                modifiers={[
+                  width(22),
+                  height(22),
+                  cornerRadius(99),
+                  background('#ffffff1f'),
+                  clickable(
+                    (() => {
+                      if (data.appLocked) return {};
+                      return { isHidden: !data.isHidden };
+                    }) as unknown as () => void
+                  ),
+                ]}
+              >
+                <Image
+                  source={{ uri: eyeIcon }}
+                  contentScale="fit"
+                  modifiers={[width(12), height(12)]}
+                />
+              </Box>
+            </Row>
           </Box>
         </Box>
       </Box>
@@ -122,7 +159,7 @@ function MonthlyPulseCompactWidgetView(
             maxLines={1}
             style={{ fontSize: 14, fontWeight: '800' }}
           >
-            {data.spentTodayText}
+            {spentTodayDisplay}
           </Text>
 
           <Spacer modifiers={[height(6)]} />
@@ -139,11 +176,11 @@ function MonthlyPulseCompactWidgetView(
             {data.shortMonthLabel} net
           </Text>
           <Text
-            color={data.monthNetColor}
+            color={monthNetColorDisplay}
             maxLines={1}
             style={{ fontSize: 14, fontWeight: '800' }}
           >
-            {data.monthNetText}
+            {monthNetDisplay}
           </Text>
         </Column>
       </Box>
@@ -170,7 +207,7 @@ function MonthlyPulseCompactWidgetView(
                   maxLines={1}
                   style={{ fontSize: 10, fontWeight: '600' }}
                 >
-                  {data.budgetShortDetail}
+                  {budgetShortDetailDisplay}
                 </Text>
                 <Spacer modifiers={[width(2)]} />
                 <Image

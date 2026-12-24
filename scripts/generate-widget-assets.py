@@ -330,6 +330,52 @@ def build_unified_widget_icons():
         d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=thread)
     im.save(os.path.join(OUT_DIR, "widget_icon_chevron_thread.png"), optimize=True)
 
+    # 4. Crisp white Eye & Eye-Off icons (for per-widget independent visibility toggles)
+    def make_eye(closed=False):
+        ss = s * 2  # 2x supersample for ultra-clean anti-aliased strokes
+        ov = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
+        od = ImageDraw.Draw(ov, "RGBA")
+        col = (246, 247, 242, 235)
+        lw = 14
+        cx, cy = ss / 2, ss / 2
+        # Build smooth almond eye curve using cubic Bezier points
+        def bezier(p0, p1, p2, p3, n=28):
+            out_pts = []
+            for i in range(n + 1):
+                t = i / n
+                mt = 1 - t
+                x = mt**3 * p0[0] + 3 * mt**2 * t * p1[0] + 3 * mt * t**2 * p2[0] + t**3 * p3[0]
+                y = mt**3 * p0[1] + 3 * mt**2 * t * p1[1] + 3 * mt * t**2 * p2[1] + t**3 * p3[1]
+                out_pts.append((x, y))
+            return out_pts
+
+        left = (22, cy)
+        right = (ss - 22, cy)
+        top_arc = bezier(left, (56, 36), (ss - 56, 36), right)
+        bot_arc = bezier(right, (ss - 56, ss - 36), (56, ss - 36), left)
+        od.line(top_arc, fill=col, width=lw, joint="curve")
+        od.line(bot_arc, fill=col, width=lw, joint="curve")
+        for (px, py) in (left, right):
+            od.ellipse([px - lw / 2, py - lw / 2, px + lw / 2, py + lw / 2], fill=col)
+
+        # Pupil ring
+        r = 22
+        od.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=lw)
+
+        if closed:
+            # Clear a subtle dark gap along the diagonal slash for crisp legibility
+            slash_a = (36, 36)
+            slash_b = (ss - 36, ss - 36)
+            od.line([slash_a, slash_b], fill=(0, 0, 0, 0), width=lw + 14)
+            od.line([slash_a, slash_b], fill=col, width=lw)
+            for (px, py) in (slash_a, slash_b):
+                od.ellipse([px - lw / 2, py - lw / 2, px + lw / 2, py + lw / 2], fill=col)
+
+        return ov.resize((s, s), Image.Resampling.LANCZOS)
+
+    make_eye(False).save(os.path.join(OUT_DIR, "widget_icon_eye.png"), optimize=True)
+    make_eye(True).save(os.path.join(OUT_DIR, "widget_icon_eye_off.png"), optimize=True)
+
 
 def build_pitaka_title_drawable():
     src = os.path.join(BRAND_DIR, "pitaka-title-white.webp")

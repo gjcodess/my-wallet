@@ -1,6 +1,7 @@
 import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
+  clickable,
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
@@ -29,6 +30,8 @@ export type WalletsStackWidgetProps = {
   c0: WalletSlotProps;
   c1: WalletSlotProps;
   c2: WalletSlotProps;
+  isHidden?: boolean;
+  appLocked?: boolean;
 };
 
 const EMPTY_SLOT: WalletSlotProps = {
@@ -49,6 +52,8 @@ const DEFAULT_PROPS: WalletsStackWidgetProps = {
   c0: EMPTY_SLOT,
   c1: EMPTY_SLOT,
   c2: EMPTY_SLOT,
+  isHidden: false,
+  appLocked: false,
 };
 
 function WalletsStackWidgetView(
@@ -72,6 +77,11 @@ function WalletsStackWidgetView(
   const c0 = props?.c0 ?? empty;
   const c1 = props?.c1 ?? empty;
   const c2 = props?.c2 ?? empty;
+  const isHidden = props?.isHidden ?? false;
+  const appLocked = props?.appLocked ?? false;
+  const masked = Boolean(appLocked || isHidden);
+  const displayTotalBalance = masked ? '₱ ••••••' : totalBalanceText;
+  const eyeIcon = masked ? 'widget_icon_eye_off' : 'widget_icon_eye';
 
   // Each card drawable includes a 18px (~9dp) transparent top shadow band.
   // Position row content directly below the shadow band inside the visible 23dp strip.
@@ -136,7 +146,7 @@ function WalletsStackWidgetView(
                   maxLines={1}
                   style={{ fontSize: 11.5, fontWeight: '800' }}
                 >
-                  {slot.balanceText}
+                  {masked ? '₱ ••••' : slot.balanceText}
                 </Text>
               </Box>
             </Box>
@@ -194,7 +204,7 @@ function WalletsStackWidgetView(
                 maxLines={1}
                 style={{ fontSize: 20, fontWeight: '800' }}
               >
-                {totalBalanceText}
+                {displayTotalBalance}
               </Text>
               <Text
                 color={threadColor}
@@ -204,6 +214,33 @@ function WalletsStackWidgetView(
                 {cardsCountText}
               </Text>
             </Column>
+          </Box>
+
+          <Box
+            contentAlignment="topEnd"
+            modifiers={[fillMaxSize(), padding(0, 22, 20, 0)]}
+          >
+            <Box
+              contentAlignment="center"
+              modifiers={[
+                width(24),
+                height(24),
+                cornerRadius(99),
+                background('#ffffff1f'),
+                clickable(
+                  (() => {
+                    if (appLocked) return {};
+                    return { isHidden: !isHidden };
+                  }) as unknown as () => void
+                ),
+              ]}
+            >
+              <Image
+                source={{ uri: eyeIcon }}
+                contentScale="fit"
+                modifiers={[width(13), height(13)]}
+              />
+            </Box>
           </Box>
         </Box>
       </Box>

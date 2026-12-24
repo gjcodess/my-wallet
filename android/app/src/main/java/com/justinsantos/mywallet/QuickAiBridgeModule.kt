@@ -38,6 +38,40 @@ class QuickAiBridgeModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  /**
+   * Returns a JSON map of `{ [widgetName]: boolean }` reflecting each widget's
+   * independent eye-toggle `isHidden` preference saved inside expo-widgets storage.
+   */
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  fun getWidgetVisibilityState(): String {
+    return try {
+      val sp = reactApplicationContext.getSharedPreferences(
+        "expo.modules.widgets",
+        Context.MODE_PRIVATE
+      )
+      val names = listOf(
+        "QuickLogWidget",
+        "MonthlyPulseWidget",
+        "QuickLogCompactWidget",
+        "MonthlyPulseCompactWidget",
+        "WalletsStackWidget"
+      )
+      val result = org.json.JSONObject()
+      for (name in names) {
+        val raw = sp.getString("__expo_widgets_${name}_props", null) ?: continue
+        runCatching {
+          val obj = org.json.JSONObject(raw)
+          if (obj.has("isHidden")) {
+            result.put(name, obj.optBoolean("isHidden", false))
+          }
+        }
+      }
+      result.toString()
+    } catch (_: Throwable) {
+      "{}"
+    }
+  }
+
   companion object {
     const val PREFS_NAME = "pitaka_quick_ai_prefs"
     const val KEY_SNAPSHOT = "snapshot_json"

@@ -1108,7 +1108,6 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       else -> "#6ee7b7"
     }
 
-    val mask = hideBalances || hasAppLockPin
     val prefs = getSharedPreferences(WIDGET_PREFS_NAME, Context.MODE_PRIVATE)
     val ed = prefs.edit()
 
@@ -1121,32 +1120,31 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       }
     }
 
+    // Store real unmasked values; each widget masks itself from its own `isHidden` / `appLocked` flags.
     val countText = if (updatedWallets.size == 1) "1 card in your wallet" else "${updatedWallets.size} cards in your wallet"
     val countShort = if (updatedWallets.size == 1) "1 card" else "${updatedWallets.size} cards"
-    val spentTodayText = if (mask) "••••" else if (todaySpent > 0) "-${formatMoney(todaySpent)}" else "₱0.00"
-    val monthNetText = if (mask) "••••" else "${if (monthNet > 0) "+" else if (monthNet < 0) "-" else ""}${formatMoney(abs(monthNet))}"
-    val monthNetColor = if (mask || monthNet == 0.0) "#f6f7f2" else if (monthNet > 0) "#6ee7b7" else "#fda4af"
-    val savedText = if (mask) "••••" else if (savedRate != null) "$savedRate%" else "—"
+    val spentTodayText = if (todaySpent > 0) "-${formatMoney(todaySpent)}" else "₱0.00"
+    val monthNetText = "${if (monthNet > 0) "+" else if (monthNet < 0) "-" else ""}${formatMoney(abs(monthNet))}"
+    val monthNetColor = if (monthNet == 0.0) "#f6f7f2" else if (monthNet > 0) "#6ee7b7" else "#fda4af"
+    val savedText = if (savedRate != null) "$savedRate%" else "—"
     val budgetTitle = if (hasBudget) { if (isOver) "Over budget" else "${((spent / monthlyBudget!!) * 100.0).roundToInt()}% used" } else "Monthly budget"
     val budgetDetail = when {
-      mask -> "••••"
       hasBudget && isOver -> "Over by ${formatMoney(abs(remaining))}"
       hasBudget -> "${formatMoney(remaining)} left"
       else -> "Tap to set"
     }
     val budgetShortDetail = when {
-      mask -> "••••"
       hasBudget && isOver -> "Over"
       hasBudget -> "${((spent / monthlyBudget!!) * 100.0).roundToInt()}%"
       else -> "Set"
     }
 
     updateJson("__expo_widgets_QuickLogWidget_props") {
-      it.put("balanceText", if (mask) "₱ ••••••" else formatMoney(total))
+      it.put("balanceText", formatMoney(total))
       it.put("walletCountText", countText)
     }
     updateJson("__expo_widgets_QuickLogCompactWidget_props") {
-      it.put("balanceText", if (mask) "₱ •••••" else formatMoney(total))
+      it.put("balanceText", formatMoney(total))
       it.put("walletCountShort", countShort)
     }
     updateJson("__expo_widgets_MonthlyPulseWidget_props") {
@@ -1155,10 +1153,10 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       it.put("monthNetText", monthNetText)
       it.put("monthNetColor", monthNetColor)
       it.put("savedText", savedText)
-      it.put("savedColor", if (mask || savedRate == null) theme.thread else "#f6f7f2")
+      it.put("savedColor", if (savedRate == null) theme.thread else "#f6f7f2")
       it.put("budgetTitle", budgetTitle)
       it.put("budgetDetail", budgetDetail)
-      it.put("budgetRatio", if (mask) 0.0 else budgetRatio)
+      it.put("budgetRatio", budgetRatio)
       it.put("budgetBarColor", budgetBarColor)
     }
     updateJson("__expo_widgets_MonthlyPulseCompactWidget_props") {
@@ -1168,11 +1166,11 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       it.put("monthNetColor", monthNetColor)
       it.put("budgetShortTitle", if (hasBudget && isOver) "Over" else "Budget")
       it.put("budgetShortDetail", budgetShortDetail)
-      it.put("budgetRatio", if (mask) 0.0 else budgetRatio)
+      it.put("budgetRatio", budgetRatio)
       it.put("budgetBarColor", budgetBarColor)
     }
     updateJson("__expo_widgets_WalletsStackWidget_props") { obj ->
-      obj.put("totalBalanceText", if (mask) "₱ ••••••" else formatMoney(total))
+      obj.put("totalBalanceText", formatMoney(total))
       obj.put("cardsCountText", countShort)
       val front = if (updatedWallets.size > 3) updatedWallets.takeLast(3) else updatedWallets
       listOf("c0", "c1", "c2").forEachIndexed { idx, slotKey ->
@@ -1189,7 +1187,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
           val key = resolveWalletCardKey(w)
           slot.put("present", true)
           slot.put("name", w.name)
-          slot.put("balanceText", if (mask) "₱ ••••" else formatMoney(w.balance))
+          slot.put("balanceText", formatMoney(w.balance))
           slot.put("cardBgRes", if (key != null) "widget_card_$key" else "")
           slot.put("logoRes", if (key != null) "widget_logo_$key" else "")
           slot.put("fallbackColor", TONE_HEX[w.tone] ?: "#243b50")
