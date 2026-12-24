@@ -982,6 +982,8 @@ export default function App() {
       } else if (route === "budget") {
         handleTabChange("home");
         openSheet("budget");
+      } else if (route === "wallets") {
+        handleTabChange("wallets");
       } else if (route === "home") {
         handleTabChange("home");
       }

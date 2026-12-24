@@ -3,10 +3,54 @@ import {
   getActivityDate,
   isTransferActivity,
   money,
+  tonePalette,
   type ActivityItem,
   type Wallet,
 } from '../types/wallet';
 import type { ThemeColors } from '../components/SharedUI';
+
+const PRESET_ASSET_KEYS = new Set([
+  'bdo',
+  'bpi',
+  'cash',
+  'chinabank',
+  'cimb',
+  'coinsph',
+  'eastwest',
+  'gcash',
+  'gotyme',
+  'grabpay',
+  'landbank',
+  'maribank',
+  'maya',
+  'metrobank',
+  'ownbank',
+  'paypal',
+  'pnb',
+  'psbank',
+  'rcbc',
+  'securitybank',
+  'shopeepay',
+  'tonik',
+  'unionbank',
+  'unobank',
+  'wise',
+]);
+
+function resolveWalletCardKey(wallet: Wallet): string | null {
+  const raw = (wallet.logoKey ?? '').split('|')[0].trim().toLowerCase();
+  if (raw && PRESET_ASSET_KEYS.has(raw)) return raw;
+  const normalized = wallet.name.toLowerCase().replace(/[^a-z]/g, '');
+  if (normalized.includes('gcash')) return 'gcash';
+  if (normalized.includes('maya')) return 'maya';
+  if (normalized.includes('gotyme')) return 'gotyme';
+  if (normalized.includes('bpi')) return 'bpi';
+  if (normalized.includes('bdo')) return 'bdo';
+  if (normalized.includes('unionbank')) return 'unionbank';
+  if (normalized.includes('metrobank')) return 'metrobank';
+  if (normalized.includes('cash')) return 'cash';
+  return null;
+}
 
 type WidgetSyncInput = {
   wallets: Wallet[];
@@ -21,6 +65,9 @@ type WidgetSyncInput = {
 let cachedWidgets: {
   quickLog: { updateSnapshot: (props: Record<string, any>) => void };
   monthlyPulse: { updateSnapshot: (props: Record<string, any>) => void };
+  quickLogCompact: { updateSnapshot: (props: Record<string, any>) => void };
+  monthlyPulseCompact: { updateSnapshot: (props: Record<string, any>) => void };
+  walletsStack: { updateSnapshot: (props: Record<string, any>) => void };
 } | null | false = null;
 
 function getNativeWidgets() {
@@ -31,15 +78,27 @@ function getNativeWidgets() {
   try {
     const { QuickLogWidget } = require('./QuickLogWidget');
     const { MonthlyPulseWidget } = require('./MonthlyPulseWidget');
+    const { QuickLogCompactWidget } = require('./QuickLogCompactWidget');
+    const { MonthlyPulseCompactWidget } = require('./MonthlyPulseCompactWidget');
+    const { WalletsStackWidget } = require('./WalletsStackWidget');
     if (
       QuickLogWidget &&
       typeof QuickLogWidget.updateSnapshot === 'function' &&
       MonthlyPulseWidget &&
-      typeof MonthlyPulseWidget.updateSnapshot === 'function'
+      typeof MonthlyPulseWidget.updateSnapshot === 'function' &&
+      QuickLogCompactWidget &&
+      typeof QuickLogCompactWidget.updateSnapshot === 'function' &&
+      MonthlyPulseCompactWidget &&
+      typeof MonthlyPulseCompactWidget.updateSnapshot === 'function' &&
+      WalletsStackWidget &&
+      typeof WalletsStackWidget.updateSnapshot === 'function'
     ) {
       cachedWidgets = {
         quickLog: QuickLogWidget,
         monthlyPulse: MonthlyPulseWidget,
+        quickLogCompact: QuickLogCompactWidget,
+        monthlyPulseCompact: MonthlyPulseCompactWidget,
+        walletsStack: WalletsStackWidget,
       };
       return cachedWidgets;
     }
@@ -75,6 +134,7 @@ export function syncHomeWidgets({
   const curMonth = now.getMonth();
   const curDay = now.getDate();
   const monthLabel = now.toLocaleDateString('en-US', { month: 'long' });
+  const shortMonthLabel = now.toLocaleDateString('en-US', { month: 'short' });
 
   let earned = 0;
   let spent = 0;
@@ -97,6 +157,13 @@ export function syncHomeWidgets({
   }
 
   const monthNet = earned - spent;
+  const savedRate =
+    earned > 0 ? Math.max(0, Math.round((monthNet / earned) * 100)) : null;
+  const savedText = mask
+    ? '••••'
+    : savedRate !== null
+      ? `${savedRate}%`
+      : '—';
   const monthNetColor =
     mask || monthNet === 0
       ? '#f6f7f2'
@@ -132,6 +199,27 @@ export function syncHomeWidgets({
         : '#6ee7b7';
 
   try {
+    const leatherId = leather.id || 'navy';
+    const walletCountShort =
+      wallets.length === 1 ? '1 card' : `${wallets.length} cards`;
+    const spentTodayText = mask
+      ? '••••'
+      : todaySpent > 0
+        ? `-${money(todaySpent)}`
+        : '₱0.00';
+    const monthNetText = mask
+      ? '••••'
+      : `${monthNet > 0 ? '+' : monthNet < 0 ? '-' : ''}${money(
+          Math.abs(monthNet)
+        )}`;
+    const budgetShortDetail = mask
+      ? '••••'
+      : hasBudget
+        ? isOver
+          ? 'Over'
+          : `${Math.round((spent / monthlyBudget) * 100)}%`
+        : 'Set ›';
+
     widgets.quickLog.updateSnapshot({
       balanceText: mask ? '₱ ••••••' : money(total),
       walletCountText,
@@ -141,17 +229,18 @@ export function syncHomeWidgets({
       accentColor: leather.accent,
       buttonLightBg: '#f6f4ee',
       buttonLightInk: '#121a2d',
+      cardBgRes: `widget_leather_${leatherId}`,
+      pillDarkRes: `widget_pill_${leatherId}`,
+      pillLightRes: 'widget_pill_light',
     });
 
     widgets.monthlyPulse.updateSnapshot({
       monthLabel,
-      spentTodayText: mask ? '••••' : `-${money(todaySpent)}`,
-      monthNetText: mask
-        ? '••••'
-        : `${monthNet > 0 ? '+' : monthNet < 0 ? '-' : ''}${money(
-            Math.abs(monthNet)
-          )}`,
+      spentTodayText,
+      monthNetText,
       monthNetColor,
+      savedText,
+      savedColor: mask || savedRate === null ? leather.thread : '#f6f7f2',
       budgetTitle,
       budgetDetail,
       budgetRatio: mask ? 0 : budgetRatio,
@@ -160,6 +249,69 @@ export function syncHomeWidgets({
       borderColor: leather.edge,
       threadColor: leather.thread,
       trackColor: leather.colors[0],
+      cardBgRes: `widget_leather_${leatherId}`,
+    });
+
+    widgets.quickLogCompact.updateSnapshot({
+      balanceText: mask ? '₱ •••••' : money(total),
+      walletCountShort,
+      threadColor: leather.thread,
+      buttonLightInk: '#121a2d',
+      cardBgRes: `widget_leather_sq_${leatherId}`,
+      pillDarkRes: `widget_pill_sq_${leatherId}`,
+      pillLightRes: 'widget_pill_sq_light',
+    });
+
+    widgets.monthlyPulseCompact.updateSnapshot({
+      shortMonthLabel,
+      spentTodayText,
+      monthNetText,
+      monthNetColor,
+      budgetShortTitle: hasBudget && isOver ? 'Over' : 'Budget',
+      budgetShortDetail,
+      budgetRatio: mask ? 0 : budgetRatio,
+      budgetBarColor,
+      threadColor: leather.thread,
+      trackColor: leather.colors[0],
+      cardBgRes: `widget_leather_sq_${leatherId}`,
+    });
+
+    const toSlot = (w?: Wallet) => {
+      if (!w) {
+        return {
+          present: false,
+          name: '',
+          balanceText: '',
+          cardBgRes: '',
+          logoRes: '',
+          fallbackColor: '#243b50',
+        };
+      }
+      const key = resolveWalletCardKey(w);
+      return {
+        present: true,
+        name: w.name,
+        balanceText: mask ? '₱ ••••' : money(w.balance),
+        cardBgRes: key ? `widget_card_${key}` : '',
+        logoRes: key ? `widget_logo_${key}` : '',
+        fallbackColor: tonePalette[w.tone]?.from ?? '#243b50',
+      };
+    };
+
+    const cardsCountText =
+      wallets.length === 1 ? '1 card' : `${wallets.length} cards`;
+
+    const frontCards = wallets.slice(-3);
+
+    widgets.walletsStack.updateSnapshot({
+      totalBalanceText: mask ? '₱ ••••••' : money(total),
+      cardsCountText,
+      threadColor: leather.thread,
+      walletBackRes: `widget_wallet_back_${leatherId}`,
+      walletPocketRes: `widget_wallet_pocket_${leatherId}`,
+      c0: toSlot(frontCards[0]),
+      c1: toSlot(frontCards[1]),
+      c2: toSlot(frontCards[2]),
     });
   } catch {
     // Ignore transient widget host errors when app is backgrounded.

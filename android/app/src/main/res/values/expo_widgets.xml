@@ -3,9 +3,18 @@
   <string-array name="expo_widgets_names">
     <item>QuickLogWidget</item>
     <item>MonthlyPulseWidget</item>
+    <item>QuickLogCompactWidget</item>
+    <item>MonthlyPulseCompactWidget</item>
+    <item>WalletsStackWidget</item>
   </string-array>
   <string name="quick_log_widget_display_name">Pitaka Quick Log</string>
   <string name="quick_log_widget_description">See available funds and jump straight into + Log or AI Quick Log.</string>
   <string name="monthly_pulse_widget_display_name">Pitaka Pulse &amp; Budget</string>
   <string name="monthly_pulse_widget_description">Track spent today, monthly net, and your spending budget progress.</string>
+  <string name="quick_log_compact_widget_display_name">Pitaka Quick Log (2×2)</string>
+  <string name="quick_log_compact_widget_description">Compact square widget with available funds and quick + / AI buttons.</string>
+  <string name="monthly_pulse_compact_widget_display_name">Pitaka Pulse (2×2)</string>
+  <string name="monthly_pulse_compact_widget_description">Compact square widget with spent today, monthly net, and budget bar.</string>
+  <string name="wallets_stack_widget_display_name">Pitaka Wallets Stack</string>
+  <string name="wallets_stack_widget_description">Preview your top stacked cards and balances right on your home screen.</string>
 </resources>

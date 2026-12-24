@@ -72,6 +72,45 @@
                 "targetCellHeight": 2,
                 "resizeMode": "horizontal"
               }
+            },
+            {
+              "name": "QuickLogCompactWidget",
+              "displayName": "Pitaka Quick Log (2×2)",
+              "description": "Compact square widget with available funds and quick + / AI buttons.",
+              "ios": null,
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none"
+              }
+            },
+            {
+              "name": "MonthlyPulseCompactWidget",
+              "displayName": "Pitaka Pulse (2×2)",
+              "description": "Compact square widget with spent today, monthly net, and budget bar.",
+              "ios": null,
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none"
+              }
+            },
+            {
+              "name": "WalletsStackWidget",
+              "displayName": "Pitaka Wallets Stack",
+              "description": "Preview your top stacked cards and balances right on your home screen.",
+              "ios": null,
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              }
             }
           ]
         }

@@ -47,5 +47,29 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/monthly_pulse_widget_info"/>
       <meta-data android:name="expo.modules.widgets.NAME" android:value="MonthlyPulseWidget"/>
     </receiver>
+    <receiver android:name=".QuickLogCompactWidgetProvider" android:exported="true" android:label="@string/quick_log_compact_widget_display_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="expo.modules.widgets.ACTION_WIDGET_INTERACTION"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_log_compact_widget_info"/>
+      <meta-data android:name="expo.modules.widgets.NAME" android:value="QuickLogCompactWidget"/>
+    </receiver>
+    <receiver android:name=".MonthlyPulseCompactWidgetProvider" android:exported="true" android:label="@string/monthly_pulse_compact_widget_display_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="expo.modules.widgets.ACTION_WIDGET_INTERACTION"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/monthly_pulse_compact_widget_info"/>
+      <meta-data android:name="expo.modules.widgets.NAME" android:value="MonthlyPulseCompactWidget"/>
+    </receiver>
+    <receiver android:name=".WalletsStackWidgetProvider" android:exported="true" android:label="@string/wallets_stack_widget_display_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+        <action android:name="expo.modules.widgets.ACTION_WIDGET_INTERACTION"/>
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/wallets_stack_widget_info"/>
+      <meta-data android:name="expo.modules.widgets.NAME" android:value="WalletsStackWidget"/>
+    </receiver>
   </application>
 </manifest>
