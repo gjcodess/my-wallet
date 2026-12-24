@@ -1583,45 +1583,45 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     )
 
     private val EXPENSE_CATEGORIES = listOf(
-      "Food" to "cup",
+      "Food" to "utensils",
       "Coffee" to "cup",
       "Groceries" to "cart",
       "Transport" to "car",
-      "Fuel" to "car",
+      "Fuel" to "fuel",
       "Bills" to "bolt",
       "Internet" to "wifi",
       "Load" to "phone",
       "Rent" to "home",
       "Shopping" to "bag",
       "Health" to "heart",
-      "Personal" to "user",
+      "Personal" to "scissors",
       "Debt" to "card",
       "Loan" to "bank",
-      "Fees" to "tag",
+      "Fees" to "receipt",
       "Leisure" to "film",
       "Subs" to "sync",
-      "Travel" to "arrow-out",
-      "Education" to "book",
+      "Travel" to "plane",
+      "Education" to "cap",
       "Family" to "users",
       "Gifts" to "gift",
-      "Pets" to "heart",
+      "Pets" to "paw",
       "Savings" to "wallet",
-      "Repairs" to "adjust"
+      "Repairs" to "wrench"
     )
 
     private val INCOME_CATEGORIES = listOf(
       "Salary" to "briefcase",
-      "Freelance" to "phone",
+      "Freelance" to "laptop",
       "Business" to "cash",
       "Sideline" to "bag",
       "Bonus" to "star",
       "Commission" to "trend",
       "Allowance" to "wallet",
       "Interest" to "trend",
-      "Dividend" to "pie",
+      "Dividend" to "percent",
       "Cashback" to "tag",
       "Refund" to "arrow-down",
-      "Change" to "cash",
+      "Change" to "coin",
       "Repayment" to "swap",
       "Reimburse" to "check",
       "Loan" to "bank",
@@ -1629,7 +1629,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       "Sales" to "cart",
       "Tip" to "star",
       "Gift" to "gift",
-      "Prize" to "sparkles",
+      "Prize" to "award",
       "Support" to "users"
     )
   }

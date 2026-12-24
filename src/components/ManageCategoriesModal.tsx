@@ -391,35 +391,53 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
                       Choose icon
                     </Text>
                     <View style={styles.iconGrid}>
-                      {CATEGORY_ICON_OPTIONS.map((iconName) => {
-                        const active = iconName === draftIcon;
-                        return (
-                          <Pressable
-                            key={iconName}
-                            onPress={() => setDraftIcon(iconName)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: active }}
-                            style={({ pressed }) => [
-                              styles.iconTile,
-                              {
-                                backgroundColor: active
-                                  ? theme.leather.colors[1]
-                                  : theme.page,
-                                borderColor: active
-                                  ? theme.leather.edge
-                                  : hexToRgba(theme.leather.accent, 0.22),
-                                transform: [{ scale: pressed ? 0.92 : 1 }],
-                              },
-                            ]}
-                          >
-                            <Icon
-                              name={iconName}
-                              size={18}
-                              color={active ? "#f6f7fb" : theme.ink}
-                            />
-                          </Pressable>
-                        );
-                      })}
+                      {Array.from(
+                        { length: Math.ceil(CATEGORY_ICON_OPTIONS.length / 6) },
+                        (_, rowIdx) => {
+                          const row = CATEGORY_ICON_OPTIONS.slice(
+                            rowIdx * 6,
+                            rowIdx * 6 + 6
+                          );
+                          return (
+                            <View key={`row-${rowIdx}`} style={styles.iconRow}>
+                              {row.map((iconName) => {
+                                const active = iconName === draftIcon;
+                                return (
+                                  <Pressable
+                                    key={iconName}
+                                    onPress={() => setDraftIcon(iconName)}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: active }}
+                                    style={({ pressed }) => [
+                                      styles.iconTile,
+                                      {
+                                        backgroundColor: active
+                                          ? theme.leather.colors[1]
+                                          : theme.page,
+                                        borderColor: active
+                                          ? theme.leather.edge
+                                          : hexToRgba(theme.leather.accent, 0.22),
+                                        transform: [{ scale: pressed ? 0.92 : 1 }],
+                                      },
+                                    ]}
+                                  >
+                                    <Icon
+                                      name={iconName}
+                                      size={19}
+                                      color={active ? "#f6f7fb" : theme.ink}
+                                    />
+                                  </Pressable>
+                                );
+                              })}
+                              {row.length < 6
+                                ? Array.from({ length: 6 - row.length }, (_, k) => (
+                                    <View key={`pad-${k}`} style={styles.iconTilePad} />
+                                  ))
+                                : null}
+                            </View>
+                          );
+                        }
+                      )}
                     </View>
                   </View>
                 </ScrollView>
@@ -771,17 +789,23 @@ const styles = StyleSheet.create({
     color: "#dc2626",
   },
   iconGrid: {
+    gap: 9,
+  },
+  iconRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: 9,
   },
   iconTile: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    flex: 1,
+    aspectRatio: 1,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  iconTilePad: {
+    flex: 1,
+    aspectRatio: 1,
   },
   footer: {
     paddingHorizontal: 18,

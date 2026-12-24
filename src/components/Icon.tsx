@@ -401,6 +401,148 @@ export function Icon({
             <Circle cx="15" cy="8.5" r="1" fill={color} />
           </>
         );
+      case "utensils":
+        return (
+          <>
+            <Path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18" />
+            <Path d="M19 21V3a4 4 0 0 0-4 4v5a2 2 0 0 0 2 2h2" />
+          </>
+        );
+      case "fuel":
+        return (
+          <>
+            <Path d="M4 20V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v15M3 20h13M6.5 7.5h6v4h-6Z" />
+            <Path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0v-7l-3-3" />
+          </>
+        );
+      case "paw":
+        return (
+          <>
+            <Circle cx="7" cy="9.5" r="1.7" />
+            <Circle cx="12" cy="7" r="1.7" />
+            <Circle cx="17" cy="9.5" r="1.7" />
+            <Path d="M12 12c-3 0-5.5 2.4-5.5 5 0 1.7 1.3 2.8 2.8 2.8 1.1 0 1.8-.5 2.7-.5s1.6.5 2.7.5c1.5 0 2.8-1.1 2.8-2.8 0-2.6-2.5-5-5.5-5Z" />
+          </>
+        );
+      case "plane":
+        return (
+          <Path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2Z" />
+        );
+      case "wrench":
+        return (
+          <Path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" />
+        );
+      case "coin":
+        return (
+          <>
+            <Circle cx="12" cy="12" r="9" />
+            <Path d="M12 7v10M14.8 9.2c-.4-.7-1.5-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1 1.7 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.3 0-2.4-.5-2.8-1.2" />
+          </>
+        );
+      case "percent":
+        return (
+          <>
+            <Path d="M19 5 5 19" />
+            <Circle cx="7" cy="7" r="2.2" />
+            <Circle cx="17" cy="17" r="2.2" />
+          </>
+        );
+      case "cap":
+        return (
+          <>
+            <Path d="m2 10 10-5 10 5-10 5-10-5Z" />
+            <Path d="M6 12v5c0 1.4 2.7 3 6 3s6-1.6 6-3v-5M22 10v5" />
+          </>
+        );
+      case "scissors":
+        return (
+          <>
+            <Circle cx="6.5" cy="7" r="2.5" />
+            <Circle cx="6.5" cy="17" r="2.5" />
+            <Path d="M8.6 8.6 19.5 19M8.6 15.4 19.5 5" />
+          </>
+        );
+      case "receipt":
+        return (
+          <>
+            <Path d="M5 3v18l2.5-1.6L10 21l2-1.6L14 21l2.5-1.6L19 21V3l-2.5 1.6L14 3l-2 1.6L10 3 7.5 4.6Z" />
+            <Path d="M9 9h6M9 13h6M9 17h3" />
+          </>
+        );
+      case "dumbbell":
+        return (
+          <Path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" />
+        );
+      case "music":
+        return (
+          <>
+            <Path d="M9 18V6l11-2v12" />
+            <Circle cx="6.5" cy="18" r="2.5" />
+            <Circle cx="17.5" cy="16" r="2.5" />
+          </>
+        );
+      case "gamepad":
+        return (
+          <>
+            <Path d="M6.5 9h11a4 4 0 0 1 3.9 4.8l-.6 2.8A2.5 2.5 0 0 1 16.5 18L15 16H9l-1.5 2a2.5 2.5 0 0 1-4.3-1.4l-.6-2.8A4 4 0 0 1 6.5 9Z" />
+            <Path d="M8 11.5v3M6.5 13h3" />
+            <Circle cx="15.5" cy="12.2" r="0.8" fill={color} stroke="none" />
+            <Circle cx="17.5" cy="13.8" r="0.8" fill={color} stroke="none" />
+          </>
+        );
+      case "shirt":
+        return (
+          <Path d="M9 4 5.5 5.5 2.5 9l3.2 2.2L7.5 9.5V20h9V9.5l1.8 1.7L21.5 9l-3-3.5L15 4a3 3 0 0 1-6 0Z" />
+        );
+      case "pill":
+        return (
+          <>
+            <Path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+            <Path d="m8.5 8.5 7 7" />
+          </>
+        );
+      case "droplet":
+        return (
+          <Path d="M12 3.5S5.5 10.2 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3.5 12 3.5Z" />
+        );
+      case "bus":
+        return (
+          <>
+            <Rect x="4.5" y="4" width="15" height="14" rx="2.5" />
+            <Path d="M4.5 11.5h15M8 18v2M16 18v2" />
+            <Circle cx="8.5" cy="15" r="0.9" fill={color} stroke="none" />
+            <Circle cx="15.5" cy="15" r="0.9" fill={color} stroke="none" />
+          </>
+        );
+      case "bike":
+        return (
+          <>
+            <Circle cx="6.5" cy="16.5" r="3.5" />
+            <Circle cx="17.5" cy="16.5" r="3.5" />
+            <Path d="M6.5 16.5 10 9h4l3.5 7.5M10 9 9 6h2M14 9l1-2.5h2M10 16.5h4.5" />
+          </>
+        );
+      case "laptop":
+        return (
+          <>
+            <Rect x="4" y="5" width="16" height="11" rx="2" />
+            <Path d="M2 19h20" />
+          </>
+        );
+      case "globe":
+        return (
+          <>
+            <Circle cx="12" cy="12" r="9" />
+            <Path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+          </>
+        );
+      case "award":
+        return (
+          <>
+            <Circle cx="12" cy="8.5" r="5.5" />
+            <Path d="M8.5 13.5 7.5 21l4.5-2.3L16.5 21l-1-7.5" />
+          </>
+        );
       default:
         return <Circle cx="12" cy="12" r="6" />;
     }
