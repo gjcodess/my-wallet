@@ -278,8 +278,16 @@ const HeroHeaderSurface = React.memo(function HeroHeaderSurface({
           {W > 64 && H > 64 ? (
             <>
               <Path
-                d={makeHeaderPath(0, 4, true)}
-                fill="rgba(24, 32, 54, 0.14)"
+                d={makeHeaderPath(0, 8, true)}
+                fill="rgba(24, 32, 54, 0.045)"
+              />
+              <Path
+                d={makeHeaderPath(0, 5, true)}
+                fill="rgba(24, 32, 54, 0.075)"
+              />
+              <Path
+                d={makeHeaderPath(0, 2.5, true)}
+                fill="rgba(24, 32, 54, 0.10)"
               />
               <Path
                 d={makeHeaderPath(0, 0, true)}
@@ -4543,7 +4551,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 32,
     paddingHorizontal: 26,
     borderBottomWidth: 0,
-    boxShadow: "0px 10px 22px rgba(18, 26, 45, 0.18)",
   },
   heroSingleRow: {
     flexDirection: "row",
