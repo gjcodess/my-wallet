@@ -21,6 +21,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -30,9 +32,11 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
@@ -100,7 +104,12 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private var monthlyBudget: Double? = null
   private var hasAppLockPin: Boolean = false
 
+  private lateinit var backdropView: View
   private lateinit var cardContainer: FrameLayout
+  private var isDismissing = false
+  private var currentBottomInset = 0
+  private var cardEntranceOffset = 0f
+  private var isImeAnimating = false
   private lateinit var contentColumn: LinearLayout
   private lateinit var stepInput: LinearLayout
   private lateinit var stepPreview: LinearLayout
@@ -125,19 +134,55 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     loadLocalConfigAndWallets()
     buildUi()
 
-    // Animate card gently upward from keyboard
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        dismissOverlay()
+      }
+    })
+
+    // Smooth GPU-composited backdrop fade + gentle card reveal (zero conflict with dialog anims)
+    val smoothOut = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    backdropView.alpha = 0f
+    backdropView.animate()
+      .alpha(1f)
+      .setDuration(220)
+      .setInterpolator(smoothOut)
+      .start()
+
+    cardEntranceOffset = dp(20).toFloat()
     cardContainer.alpha = 0f
-    cardContainer.translationY = dp(28).toFloat()
+    cardContainer.scaleX = 0.965f
+    cardContainer.scaleY = 0.965f
+    cardContainer.translationY = -currentBottomInset.toFloat() + cardEntranceOffset
+
     cardContainer.animate()
       .alpha(1f)
-      .translationY(0f)
-      .setDuration(200)
+      .scaleX(1f)
+      .scaleY(1f)
+      .setDuration(220)
+      .setInterpolator(smoothOut)
+      .setUpdateListener { anim ->
+        val progress = anim.animatedFraction
+        cardEntranceOffset = dp(20).toFloat() * (1f - progress)
+        if (!isDismissing) {
+          cardContainer.translationY = -currentBottomInset.toFloat() + cardEntranceOffset
+        }
+      }
       .start()
 
     if (hasAppLockPin) {
       showLockedState()
-    } else {
-      promptInput.postDelayed({ showKeyboard(promptInput) }, 90)
+    }
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    if (hasFocus && !hasAppLockPin && !isDismissing && stepInput.visibility == View.VISIBLE) {
+      promptInput.post {
+        if (!isDismissing && stepInput.visibility == View.VISIBLE) {
+          showKeyboard(promptInput)
+        }
+      }
     }
   }
 
@@ -230,10 +275,19 @@ class QuickAiOverlayActivity : AppCompatActivity() {
         ViewGroup.LayoutParams.MATCH_PARENT
       )
       setBackgroundColor(Color.TRANSPARENT)
-      setOnClickListener { dismissOverlay() }
     }
 
-    // Inner floating card anchored right above keyboard
+    backdropView = View(this).apply {
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+      setBackgroundColor(Color.parseColor("#73000000"))
+      setOnClickListener { dismissOverlay() }
+    }
+    root.addView(backdropView)
+
+    // Inner floating card anchored cleanly above IME via pure GPU translationY (no relayout jank)
     cardContainer = FrameLayout(this).apply {
       layoutParams = FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -242,7 +296,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       ).apply {
         leftMargin = dp(14)
         rightMargin = dp(14)
-        bottomMargin = dp(16)
+        bottomMargin = dp(14)
       }
       isClickable = true
       isFocusable = true
@@ -351,15 +405,46 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     root.addView(cardContainer)
     setContentView(root)
 
-    // Float cleanly right above keyboard (IME) + navigation bar insets
+    // Track static nav-bar / IME inset changes smoothly without mutating layout margins
     ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
       val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
       val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-      val lp = cardContainer.layoutParams as FrameLayout.LayoutParams
-      lp.bottomMargin = max(imeBottom, navBottom) + dp(14)
-      cardContainer.layoutParams = lp
+      currentBottomInset = max(imeBottom, navBottom)
+      if (!isImeAnimating && !isDismissing) {
+        cardContainer.translationY = -currentBottomInset.toFloat() + cardEntranceOffset
+      }
       insets
     }
+
+    // Lock card position frame-by-frame to keyboard motion using GPU translationY
+    ViewCompat.setWindowInsetsAnimationCallback(
+      root,
+      object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+        override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+          isImeAnimating = true
+        }
+
+        override fun onProgress(
+          insets: WindowInsetsCompat,
+          runningAnimations: MutableList<WindowInsetsAnimationCompat>
+        ): WindowInsetsCompat {
+          val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+          val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+          currentBottomInset = max(imeBottom, navBottom)
+          if (!isDismissing) {
+            cardContainer.translationY = -currentBottomInset.toFloat() + cardEntranceOffset
+          }
+          return insets
+        }
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) {
+          isImeAnimating = false
+          if (!isDismissing) {
+            cardContainer.translationY = -currentBottomInset.toFloat() + cardEntranceOffset
+          }
+        }
+      }
+    )
   }
 
   private fun buildInputStep(): LinearLayout {
@@ -1174,11 +1259,26 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   }
 
   private fun dismissOverlay() {
+    if (isDismissing) return
+    isDismissing = true
+    backdropView.animate().cancel()
+    cardContainer.animate().setUpdateListener(null).cancel()
     hideKeyboard()
+
+    val easeIn = AccelerateInterpolator(1.4f)
+    backdropView.animate()
+      .alpha(0f)
+      .setDuration(165)
+      .setInterpolator(easeIn)
+      .start()
+
     cardContainer.animate()
       .alpha(0f)
-      .translationY(dp(24).toFloat())
-      .setDuration(150)
+      .scaleX(0.97f)
+      .scaleY(0.97f)
+      .translationY(cardContainer.translationY + dp(18).toFloat())
+      .setDuration(165)
+      .setInterpolator(easeIn)
       .withEndAction {
         finish()
         overridePendingTransition(0, 0)
@@ -1188,13 +1288,11 @@ class QuickAiOverlayActivity : AppCompatActivity() {
 
   private fun showKeyboard(view: View) {
     view.requestFocus()
-    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-    imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+    WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.ime())
   }
 
   private fun hideKeyboard() {
-    val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-    imm?.hideSoftInputFromWindow(cardContainer.windowToken, 0)
+    WindowCompat.getInsetsController(window, cardContainer).hide(WindowInsetsCompat.Type.ime())
   }
 
   private fun isOnline(): Boolean {

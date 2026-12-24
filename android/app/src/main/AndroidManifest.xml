@@ -38,7 +38,7 @@
       android:excludeFromRecents="true"
       android:launchMode="singleInstance"
       android:finishOnTaskLaunch="true"
-      android:windowSoftInputMode="adjustResize|stateVisible"
+      android:windowSoftInputMode="adjustNothing|stateHidden"
       android:exported="true"
       android:screenOrientation="portrait">
       <intent-filter>
