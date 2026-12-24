@@ -61,12 +61,12 @@ function QuickLogCompactWidgetView(
 
       <Box
         contentAlignment="topCenter"
-        modifiers={[fillMaxSize(), padding(18, 18, 18, 18)]}
+        modifiers={[fillMaxSize(), padding(18, 16, 18, 18)]}
       >
         <Image
           source={{ uri: 'widget_pitaka_title' }}
           contentScale="fit"
-          modifiers={[width(56), height(18)]}
+          modifiers={[width(84), height(28)]}
         />
       </Box>
 

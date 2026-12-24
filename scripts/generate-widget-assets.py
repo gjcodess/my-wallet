@@ -497,8 +497,8 @@ def build_previews(card_4x2, card_2x2, pill_light, pill_dark, pill_sq_light, pil
 
     # 3. QuickLog Compact 2x2 preview
     im = card_2x2.copy()
-    tc = scaled_title(36)
-    im.alpha_composite(tc, ((370 - tc.width) // 2, 34))
+    tc = scaled_title(54)
+    im.alpha_composite(tc, ((370 - tc.width) // 2, 30))
     d = ImageDraw.Draw(im, "RGBA")
     draw_centered_text(d, 185, 136, "AVAILABLE FUNDS", f_bold_20, thread)
     draw_centered_mixed(d, 185, 176, "₱88,021.50", f_xbold_42, p_xbold_42, white, peso_y_offset=3)
