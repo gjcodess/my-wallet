@@ -712,7 +712,9 @@ export default function App() {
       skipInitialPersistRef.current.wallets = false;
       return;
     }
-    saveWalletsToSQLite(wallets).catch(() => {});
+    saveWalletsToSQLite(wallets).catch((err) => {
+      console.warn("[sqlite] saveWalletsToSQLite failed:", err);
+    });
   }, [wallets, dbReady]);
 
   useEffect(() => {
@@ -721,7 +723,9 @@ export default function App() {
       skipInitialPersistRef.current.activities = false;
       return;
     }
-    saveActivitiesToSQLite(activityItems).catch(() => {});
+    saveActivitiesToSQLite(activityItems).catch((err) => {
+      console.warn("[sqlite] saveActivitiesToSQLite failed:", err);
+    });
   }, [activityItems, dbReady]);
 
   useEffect(() => {

@@ -1834,7 +1834,10 @@ export const ActivityScreen = React.memo(function ActivityScreen({
     const groups: { dateLabel: string; dayNet: number; items: ActivityItem[] }[] = [];
     const byDate = new Map<string, { dateLabel: string; dayNet: number; items: ActivityItem[] }>();
     for (const item of pageItems) {
-      const dateLabel = (item.date || "Recent").split(",")[0].trim() || "Recent";
+      const rawDate = (item.date || "Recent").trim();
+      const dateLabel =
+        (rawDate.includes("·") ? rawDate.split("·")[0] : rawDate.split(",")[0]).trim() ||
+        "Recent";
       let group = byDate.get(dateLabel);
       if (!group) {
         group = { dateLabel, dayNet: 0, items: [] };

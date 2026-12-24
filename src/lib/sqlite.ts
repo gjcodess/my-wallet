@@ -20,6 +20,17 @@ import {
 } from "../types/wallet";
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
+let writeQueue: Promise<void> = Promise.resolve();
+
+/** Serializes SQLite write transactions so concurrent React effects never collide on BEGIN/COMMIT. */
+function runSerialized<T>(fn: () => Promise<T>): Promise<T> {
+  const result = writeQueue.then(fn, fn);
+  writeQueue = result.then(
+    () => undefined,
+    () => undefined
+  );
+  return result;
+}
 
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (dbInstance) return dbInstance;
@@ -310,143 +321,157 @@ export async function loadSchedules(): Promise<Schedule[]> {
 }
 
 export async function saveSchedule(schedule: Schedule): Promise<void> {
-  const db = await getDb();
-  await db.runAsync("INSERT OR REPLACE INTO schedules (id, details) VALUES (?, ?)", [
-    schedule.id, JSON.stringify(schedule),
-  ]);
+  return runSerialized(async () => {
+    const db = await getDb();
+    await db.runAsync("INSERT OR REPLACE INTO schedules (id, details) VALUES (?, ?)", [
+      schedule.id, JSON.stringify(schedule),
+    ]);
+  });
 }
 
 export async function deleteSchedule(id: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync("DELETE FROM schedules WHERE id = ?", [id]);
+  return runSerialized(async () => {
+    const db = await getDb();
+    await db.runAsync("DELETE FROM schedules WHERE id = ?", [id]);
+  });
 }
 
 export async function recordWalletActivity(item: ActivityItem): Promise<number> {
-  const db = await getDb();
-  let balance = 0;
-  const write = async (tx: SQLite.SQLiteDatabase) => {
-    const walletId = item.walletLocalId ?? "";
-    const result = await tx.runAsync(
-      `UPDATE wallets SET balance = ROUND(balance + ?, 2), updated_at = ?, synced = 0
-       WHERE local_id = ? AND (? > 0 OR balance >= -?)`,
-      [item.amount, item.updatedAt ?? "", walletId, item.amount, item.amount],
-    );
-    if (!result.changes) throw new Error("Wallet is missing or has insufficient funds");
-    await tx.runAsync(
-      `INSERT INTO activities (id, local_id, wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [item.id, item.localId ?? "", walletId, item.title, item.wallet, item.date,
-       item.amount, item.icon, item.kind, JSON.stringify(item.attachments ?? []), item.occurredAt ?? "", item.updatedAt ?? ""],
-    );
-    const row = await tx.getFirstAsync<{ balance: number }>("SELECT balance FROM wallets WHERE local_id = ?", [walletId]);
-    if (!row) throw new Error("Wallet is missing");
-    balance = row.balance;
-  };
-  if (Platform.OS === "web") await db.withTransactionAsync(() => write(db));
-  else await db.withExclusiveTransactionAsync(write);
-  return balance;
+  return runSerialized(async () => {
+    const db = await getDb();
+    let balance = 0;
+    const write = async (tx: SQLite.SQLiteDatabase) => {
+      const walletId = item.walletLocalId ?? "";
+      const result = await tx.runAsync(
+        `UPDATE wallets SET balance = ROUND(balance + ?, 2), updated_at = ?, synced = 0
+         WHERE local_id = ? AND (? > 0 OR balance >= -?)`,
+        [item.amount, item.updatedAt ?? "", walletId, item.amount, item.amount],
+      );
+      if (!result.changes) throw new Error("Wallet is missing or has insufficient funds");
+      await tx.runAsync(
+        `INSERT INTO activities (id, local_id, wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [item.id, item.localId ?? "", walletId, item.title, item.wallet, item.date,
+         item.amount, item.icon, item.kind, JSON.stringify(item.attachments ?? []), item.occurredAt ?? "", item.updatedAt ?? ""],
+      );
+      const row = await tx.getFirstAsync<{ balance: number }>("SELECT balance FROM wallets WHERE local_id = ?", [walletId]);
+      if (!row) throw new Error("Wallet is missing");
+      balance = row.balance;
+    };
+    if (Platform.OS === "web") await db.withTransactionAsync(() => write(db));
+    else await db.withExclusiveTransactionAsync(write);
+    return balance;
+  });
 }
 
 export async function saveSettingToSQLite(key: string, value: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync(
-    "INSERT OR REPLACE INTO kv_settings (key, value) VALUES (?, ?)",
-    [key, value]
-  );
+  return runSerialized(async () => {
+    const db = await getDb();
+    await db.runAsync(
+      "INSERT OR REPLACE INTO kv_settings (key, value) VALUES (?, ?)",
+      [key, value]
+    );
+  });
 }
 
 /** Returns true and clears the flag if QuickAiOverlayActivity saved rows while backgrounded. */
 export async function consumeQuickAiDirtyFlag(): Promise<boolean> {
-  const db = await getDb();
-  const row = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM kv_settings WHERE key = 'quick_ai_dirty'"
-  );
-  if (row?.value !== "1") return false;
-  await db.runAsync("DELETE FROM kv_settings WHERE key = 'quick_ai_dirty'");
-  return true;
+  return runSerialized(async () => {
+    const db = await getDb();
+    const row = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM kv_settings WHERE key = 'quick_ai_dirty'"
+    );
+    if (row?.value !== "1") return false;
+    await db.runAsync("DELETE FROM kv_settings WHERE key = 'quick_ai_dirty'");
+    return true;
+  });
 }
 
 export async function saveWalletsToSQLite(wallets: Wallet[]): Promise<void> {
-  const db = await getDb();
-  const now = new Date().toISOString();
-  await db.withTransactionAsync(async () => {
-    const keepIds = new Set<string>();
-    for (let i = 0; i < wallets.length; i++) {
-      const w = wallets[i];
-      const localId = w.localId || `wallet-${w.id}`;
-      keepIds.add(localId);
-      await db.runAsync(
-        `INSERT OR REPLACE INTO wallets (id, local_id, name, type, balance, mark, tone, account, logo_key, is_hidden, sort_order, updated_at, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          w.id,
-          localId,
-          w.name,
-          w.type,
-          w.balance,
-          w.mark,
-          w.tone,
-          w.account,
-          w.logoKey || "",
-          w.isHidden ? 1 : 0,
-          i,
-          w.updatedAt || now,
-          w.synced ? 1 : 0,
-        ]
-      );
-    }
-    const existingRows = await db.getAllAsync<{ local_id: string }>(
-      "SELECT local_id FROM wallets"
-    );
-    for (const row of existingRows) {
-      if (!keepIds.has(row.local_id)) {
-        await db.runAsync("DELETE FROM wallets WHERE local_id = ?", [
-          row.local_id,
-        ]);
+  return runSerialized(async () => {
+    const db = await getDb();
+    const now = new Date().toISOString();
+    await db.withTransactionAsync(async () => {
+      const keepIds = new Set<string>();
+      for (let i = 0; i < wallets.length; i++) {
+        const w = wallets[i];
+        const localId = w.localId || `wallet-${w.id}`;
+        keepIds.add(localId);
+        await db.runAsync(
+          `INSERT OR REPLACE INTO wallets (id, local_id, name, type, balance, mark, tone, account, logo_key, is_hidden, sort_order, updated_at, synced)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            w.id,
+            localId,
+            w.name,
+            w.type,
+            w.balance,
+            w.mark,
+            w.tone,
+            w.account,
+            w.logoKey || "",
+            w.isHidden ? 1 : 0,
+            i,
+            w.updatedAt || now,
+            w.synced ? 1 : 0,
+          ]
+        );
       }
-    }
+      const existingRows = await db.getAllAsync<{ local_id: string }>(
+        "SELECT local_id FROM wallets"
+      );
+      for (const row of existingRows) {
+        if (!keepIds.has(row.local_id)) {
+          await db.runAsync("DELETE FROM wallets WHERE local_id = ?", [
+            row.local_id,
+          ]);
+        }
+      }
+    });
   });
 }
 
 export async function saveActivitiesToSQLite(activities: ActivityItem[]): Promise<void> {
-  const db = await getDb();
-  const now = new Date().toISOString();
-  await db.withTransactionAsync(async () => {
-    const keepIds = new Set<string>();
-    for (const a of activities) {
-      const localId = a.localId || `tx-${a.id}`;
-      keepIds.add(localId);
-      await db.runAsync(
-        `INSERT OR REPLACE INTO activities (id, local_id, wallet_local_id, dest_wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          a.id,
-          localId,
-          a.walletLocalId || "",
-          a.destWalletLocalId || "",
-          a.title,
-          a.wallet,
-          a.date,
-          a.amount,
-          a.icon,
-          a.kind,
-          JSON.stringify(a.attachments ?? []),
-          a.occurredAt || now,
-          a.updatedAt || now,
-          a.synced ? 1 : 0,
-        ]
-      );
-    }
-    const existingRows = await db.getAllAsync<{ local_id: string }>(
-      "SELECT local_id FROM activities"
-    );
-    for (const row of existingRows) {
-      if (!keepIds.has(row.local_id)) {
-        await db.runAsync("DELETE FROM activities WHERE local_id = ?", [
-          row.local_id,
-        ]);
+  return runSerialized(async () => {
+    const db = await getDb();
+    const now = new Date().toISOString();
+    await db.withTransactionAsync(async () => {
+      const keepIds = new Set<string>();
+      for (const a of activities) {
+        const localId = a.localId || `tx-${a.id}`;
+        keepIds.add(localId);
+        await db.runAsync(
+          `INSERT OR REPLACE INTO activities (id, local_id, wallet_local_id, dest_wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at, synced)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            a.id,
+            localId,
+            a.walletLocalId || "",
+            a.destWalletLocalId || "",
+            a.title,
+            a.wallet,
+            a.date,
+            a.amount,
+            a.icon,
+            a.kind,
+            JSON.stringify(a.attachments ?? []),
+            a.occurredAt || now,
+            a.updatedAt || now,
+            a.synced ? 1 : 0,
+          ]
+        );
       }
-    }
+      const existingRows = await db.getAllAsync<{ local_id: string }>(
+        "SELECT local_id FROM activities"
+      );
+      for (const row of existingRows) {
+        if (!keepIds.has(row.local_id)) {
+          await db.runAsync("DELETE FROM activities WHERE local_id = ?", [
+            row.local_id,
+          ]);
+        }
+      }
+    });
   });
 }
 
@@ -482,6 +507,7 @@ export async function queueDeletedWalletIds(localIds: string[]): Promise<void> {
 export async function restoreLocalStateToSQLite(
   payload: PitakaBackupPayload
 ): Promise<void> {
+  return runSerialized(async () => {
   const db = await getDb();
   const now = new Date().toISOString();
   const {
@@ -595,9 +621,11 @@ export async function restoreLocalStateToSQLite(
       );
     }
   });
+  });
 }
 
 export async function eraseAllLocalData(): Promise<void> {
+  return runSerialized(async () => {
   const db = await getDb();
   await db.withTransactionAsync(async () => {
     await db.execAsync(`
@@ -623,4 +651,5 @@ export async function eraseAllLocalData(): Promise<void> {
       }
     }
   }
+  });
 }
