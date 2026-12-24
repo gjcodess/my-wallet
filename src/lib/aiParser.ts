@@ -78,10 +78,12 @@ function matchWalletId(rawName: string | null | undefined, wallets: Wallet[]): n
 
 function resolveCategoryIcon(
   type: "expense" | "income" | "transfer",
-  category: string
+  category: string,
+  expenseCategories: [string, string][] = EXPENSE_CATEGORIES,
+  incomeCategories: [string, string][] = INCOME_CATEGORIES
 ): string {
   if (type === "transfer") return "swap";
-  const list = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const list = type === "income" ? incomeCategories : expenseCategories;
   const match = list.find(
     ([label]) => label.toLowerCase() === category.toLowerCase()
   );
@@ -90,7 +92,9 @@ function resolveCategoryIcon(
 
 export async function parseTransactionsWithAI(
   text: string,
-  wallets: Wallet[]
+  wallets: Wallet[],
+  customExpenseCategories: [string, string][] = EXPENSE_CATEGORIES,
+  customIncomeCategories: [string, string][] = INCOME_CATEGORIES
 ): Promise<{
   transactions: ParsedTransactionDraft[];
   error?: string;
@@ -100,8 +104,8 @@ export async function parseTransactionsWithAI(
     return { transactions: [], error: "Please enter a transaction description." };
   }
 
-  const expenseCategories = EXPENSE_CATEGORIES.map(([label]) => label);
-  const incomeCategories = INCOME_CATEGORIES.map(([label]) => label);
+  const expenseCategories = customExpenseCategories.map(([label]) => label);
+  const incomeCategories = customIncomeCategories.map(([label]) => label);
   const walletNames = wallets.map((w) => w.name);
 
   try {
@@ -162,7 +166,7 @@ export async function parseTransactionsWithAI(
             : expenseCategories;
       const category = validCats.includes(item.category)
         ? item.category
-        : validCats[0] || "Other";
+        : validCats[0] || (type === "income" ? "Support" : "Repairs");
 
       const validDate =
         item.occurredAt && !Number.isNaN(new Date(item.occurredAt).getTime())
@@ -175,7 +179,12 @@ export async function parseTransactionsWithAI(
         title: item.title?.trim() || category,
         amount: Number(Number(item.amount).toFixed(2)),
         category,
-        icon: resolveCategoryIcon(type, category),
+        icon: resolveCategoryIcon(
+          type,
+          category,
+          customExpenseCategories,
+          customIncomeCategories
+        ),
         walletId,
         destWalletId,
         occurredAt: validDate,

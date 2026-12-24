@@ -46,12 +46,16 @@ const EXAMPLE_PROMPTS = [
 export const AiAssistantModal = React.memo(function AiAssistantModal({
   visible,
   wallets,
+  expenseCategories,
+  incomeCategories,
   theme,
   onSaveBatch,
   onClose,
 }: {
   visible: boolean;
   wallets: Wallet[];
+  expenseCategories?: [string, string][];
+  incomeCategories?: [string, string][];
   theme: ThemeColors;
   onSaveBatch: (items: ParsedTransactionDraft[]) => void;
   onClose: () => void;
@@ -152,7 +156,7 @@ export const AiAssistantModal = React.memo(function AiAssistantModal({
     }
     setParsing(true);
     setError("");
-    const res = await parseTransactionsWithAI(trimmed, wallets);
+    const res = await parseTransactionsWithAI(trimmed, wallets, expenseCategories, incomeCategories);
     setParsing(false);
     if (res.error) {
       setError(res.error);

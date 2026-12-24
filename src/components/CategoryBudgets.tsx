@@ -71,10 +71,11 @@ function BudgetProgress({ limit, spending, hidden, theme }: {
   );
 }
 
-export function CategoryBudgetOverview({ limits, spending, hidden, theme, onOpen }: BudgetProps & {
+export function CategoryBudgetOverview({ limits, spending, hidden, theme, expenseCategories = EXPENSE_CATEGORIES, onOpen }: BudgetProps & {
+  expenseCategories?: [string, string][];
   onOpen: (category: string | null) => void;
 }) {
-  const configured = EXPENSE_CATEGORIES.filter(([category]) => limits[category] > 0);
+  const configured = expenseCategories.filter(([category]) => limits[category] > 0);
   return (
     <View style={styles.overview}>
       <SectionTitle title="Category budgets" action={configured.length ? "Manage" : "Add limit"}
@@ -119,8 +120,9 @@ export type BudgetFooterState = {
   onPrimary: () => void;
 };
 
-export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedCategory, onSave, onTransaction, onScrollToTop, onFooterChange }: BudgetProps & {
+export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedCategory, expenseCategories = EXPENSE_CATEGORIES, onSave, onTransaction, onScrollToTop, onFooterChange }: BudgetProps & {
   selectedCategory: string | null;
+  expenseCategories?: [string, string][];
   onSave: (category: string, amount: number | null) => Promise<void>;
   onTransaction?: (item: ActivityItem) => void;
   onScrollToTop: () => void;
@@ -202,7 +204,7 @@ export function CategoryBudgetSheet({ limits, spending, hidden, theme, selectedC
         ]}
       >
         <LightLeatherSurface theme={theme} radius={18} />
-        {EXPENSE_CATEGORIES.map(([category, icon], index) => {
+        {expenseCategories.map(([category, icon], index) => {
           const hasLimit = Boolean(limits[category]);
           return (
             <Pressable

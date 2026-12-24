@@ -2003,7 +2003,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
           const cur = totals.get("Transfers")!;
           cur.amount += Math.abs(item.amount);
         } else if (isExpenseActivity(item)) {
-          const label = item.kind || "Other";
+          const label = item.kind || "Repairs";
           const existing = totals.get(label);
           if (existing) {
             existing.amount += Math.abs(item.amount);
@@ -2022,7 +2022,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       }
       for (const item of activities) {
         if (isIncomeActivity(item)) {
-          const label = item.kind || "Other";
+          const label = item.kind || "Support";
           const existing = totals.get(label);
           if (existing) {
             existing.amount += item.amount;
@@ -3187,6 +3187,8 @@ export const SettingsScreen = React.memo(function SettingsScreen({
   scheduleCount = 0,
   onOpenBudget,
   onOpenCategoryBudgets,
+  onOpenCategories,
+  categoryCount = 0,
   onOpenSchedules,
   payLaterCount = 0,
   payLaterUnpaidTotal = 0,
@@ -3222,6 +3224,8 @@ export const SettingsScreen = React.memo(function SettingsScreen({
   scheduleCount?: number;
   onOpenBudget?: () => void;
   onOpenCategoryBudgets?: () => void;
+  onOpenCategories?: () => void;
+  categoryCount?: number;
   onOpenSchedules?: () => void;
   payLaterCount?: number;
   payLaterUnpaidTotal?: number;
@@ -3366,6 +3370,19 @@ export const SettingsScreen = React.memo(function SettingsScreen({
               title="Category budgets"
               subtitle="Monthly spending limits"
               onPress={onOpenCategoryBudgets}
+              theme={theme}
+            />
+          ) : null}
+          {onOpenCategories ? (
+            <SettingRow
+              icon="grid"
+              title="Categories"
+              subtitle={
+                categoryCount > 0
+                  ? `${categoryCount} expense & income categories`
+                  : "Manage expense & income categories"
+              }
+              onPress={onOpenCategories}
               theme={theme}
             />
           ) : null}

@@ -25,18 +25,25 @@ export function createFavoriteDraft(
   return { favorite: { ...fields, id: `favorite-${Date.now()}`, defaultAmount: null }, suggestedAmount };
 }
 
-export function favoriteFromActivity(item: ActivityItem, wallets: Wallet[]): FavoriteDraft | null {
+export function favoriteFromActivity(
+  item: ActivityItem,
+  wallets: Wallet[],
+  customCategories?: { expense: [string, string][]; income: [string, string][] },
+): FavoriteDraft | null {
   const direction = isIncomeActivity(item) ? "income" : isExpenseActivity(item) ? "expense" : null;
   if (!direction) return null;
   const wallet = wallets.find((entry) => item.walletLocalId
     ? getWalletLocalId(entry) === item.walletLocalId
     : entry.name === item.wallet);
   if (!wallet) return null;
-  const categories = direction === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = customCategories
+    ? (direction === "income" ? customCategories.income : customCategories.expense)
+    : (direction === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES);
+  const fallbackCat = categories[categories.length - 1]?.[0] ?? (direction === "income" ? "Support" : "Repairs");
   return createFavoriteDraft({
     name: item.title.trim().slice(0, 70),
     direction,
-    category: categories.some(([label]) => label === item.kind) ? item.kind : "Other",
+    category: categories.some(([label]) => label === item.kind) ? item.kind : (item.kind || fallbackCat),
     walletLocalId: getWalletLocalId(wallet),
   }, Math.abs(item.amount));
 }

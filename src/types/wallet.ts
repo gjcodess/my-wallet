@@ -24,7 +24,7 @@ export const EXPENSE_CATEGORIES: [string, string][] = [
   ["Gifts", "gift"],
   ["Pets", "heart"],
   ["Savings", "wallet"],
-  ["Other", "more"],
+  ["Repairs", "adjust"],
 ];
 
 export const INCOME_CATEGORIES: [string, string][] = [
@@ -48,7 +48,7 @@ export const INCOME_CATEGORIES: [string, string][] = [
   ["Tip", "star"],
   ["Gift", "gift"],
   ["Prize", "sparkles"],
-  ["Other", "more"],
+  ["Support", "users"],
 ];
 export type Sheet =
   | "add"

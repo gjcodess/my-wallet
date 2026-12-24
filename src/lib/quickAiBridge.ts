@@ -47,6 +47,8 @@ export function syncQuickAiSnapshot(params: {
   monthEarned: number;
   monthSpent: number;
   todaySpent: number;
+  expenseCategories?: [string, string][];
+  incomeCategories?: [string, string][];
 }): void {
   if (!bridge || typeof bridge.saveSnapshot !== "function") return;
   try {
@@ -67,6 +69,12 @@ export function syncQuickAiSnapshot(params: {
       todaySpent: params.todaySpent,
       supabaseUrl,
       supabaseKey,
+      ...(params.expenseCategories?.length
+        ? { expenseCategories: params.expenseCategories }
+        : {}),
+      ...(params.incomeCategories?.length
+        ? { incomeCategories: params.incomeCategories }
+        : {}),
       wallets: params.wallets
         .filter((w) => !w.isHidden)
         .map((w) => ({

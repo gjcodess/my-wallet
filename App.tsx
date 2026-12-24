@@ -37,13 +37,12 @@ import Svg, {
 import { LinearGradient } from "expo-linear-gradient";
 import {
   ActivityItem,
-  EXPENSE_CATEGORIES,
   getActivityDate,
   getWalletLocalId,
-  INCOME_CATEGORIES,
   initialActivities,
   initialWallets,
   isActivityIncludedWithWallets,
+  isAdjustmentActivity,
   isTransferActivity,
   Sheet,
   Tab,
@@ -66,7 +65,14 @@ import {
   type PayLaterAccount,
 } from "./src/types/paylater";
 import { CustomizeHomeModal } from "./src/components/CustomizeHomeModal";
+import { ManageCategoriesModal } from "./src/components/ManageCategoriesModal";
 import { PayLaterModal } from "./src/components/PayLaterModal";
+import {
+  CATEGORIES_STORAGE_KEY,
+  type CategoriesConfig,
+  type CategoryRenameEvent,
+  DEFAULT_CATEGORIES,
+} from "./src/types/categories";
 import { refreshReminders } from "./src/lib/scheduleReminders";
 import {
   loadLocalState,
@@ -217,6 +223,10 @@ export default function App() {
   const [aboutPage, setAboutPage] = useState<AboutPage | null>(null);
   const [payLaterAccounts, setPayLaterAccounts] = useState<PayLaterAccount[]>([]);
   const [payLaterOpen, setPayLaterOpen] = useState(false);
+  const [categoriesConfig, setCategoriesConfig] = useState<CategoriesConfig>(
+    DEFAULT_CATEGORIES
+  );
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiOfflineOpen, setAiOfflineOpen] = useState(false);
   const [appLockPin, setAppLockPin] = useState<string | null>(null);
@@ -599,6 +609,7 @@ export default function App() {
         setFavorites(state.favorites);
         setHomeSections(state.homeSections);
         setPayLaterAccounts(state.payLaterAccounts);
+        setCategoriesConfig(state.categories);
         if (!state.onboardingSeen) {
           setShowOnboarding(true);
         }
@@ -762,6 +773,8 @@ export default function App() {
       isLocked,
       hasAppLockPin: Boolean(appLockPin),
       leather: theme.leather,
+      expenseCategories: categoriesConfig.expense,
+      incomeCategories: categoriesConfig.income,
     });
   }, [
     dbReady,
@@ -772,6 +785,7 @@ export default function App() {
     isLocked,
     appLockPin,
     theme.leather,
+    categoriesConfig,
   ]);
 
   // 2. Local JSON backup, restore & erase handlers
@@ -977,6 +991,55 @@ export default function App() {
     );
   }, []);
 
+  const handleSaveCategories = useCallback(
+    (next: CategoriesConfig, rename?: CategoryRenameEvent) => {
+      setCategoriesConfig(next);
+      saveSettingToSQLite(CATEGORIES_STORAGE_KEY, JSON.stringify(next)).catch(
+        (err) => console.warn("[sqlite] save categories failed:", err)
+      );
+
+      if (rename) {
+        const nowIso = new Date().toISOString();
+        const isIncome = rename.direction === "income";
+        // Update matching past transactions when category name or icon changed
+        let changedCount = 0;
+        const nextActivities = activitiesRef.current.map((item) => {
+          if (item.kind !== rename.oldName) return item;
+          if (isTransferActivity(item) || isAdjustmentActivity(item)) return item;
+          const matchesDir = isIncome ? item.amount > 0 : item.amount < 0;
+          if (!matchesDir) return item;
+          changedCount += 1;
+          return {
+            ...item,
+            kind: rename.newName,
+            icon: rename.newIcon,
+            updatedAt: nowIso,
+            synced: false,
+          };
+        });
+        if (changedCount > 0) {
+          activitiesRef.current = nextActivities;
+          setActivityItems(nextActivities);
+        }
+
+        // Move any category budget limit if an expense category was renamed
+        if (!isIncome && rename.oldName !== rename.newName) {
+          setCategoryLimits((prev) => {
+            const oldLimit = prev[rename.oldName];
+            if (!oldLimit) return prev;
+            const nextLimits = { ...prev };
+            delete nextLimits[rename.oldName];
+            nextLimits[rename.newName] = oldLimit;
+            saveSettingToSQLite(categoryLimitKey(rename.oldName), "").catch(() => {});
+            saveSettingToSQLite(categoryLimitKey(rename.newName), String(oldLimit)).catch(() => {});
+            return nextLimits;
+          });
+        }
+      }
+    },
+    []
+  );
+
   const handleTogglePayLaterPaid = useCallback(
     (id: string) => {
       const monthKey = currentMonthKey();
@@ -1147,10 +1210,12 @@ export default function App() {
       ? item.walletLocalId === getWalletLocalId(entry)
       : item.wallet === entry.name);
     const direction = item.amount > 0 ? "income" : "expense";
-    const categories = direction === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    const categories = direction === "income" ? categoriesConfig.income : categoriesConfig.expense;
     setScheduleSeed({
       id: `plan-${Date.now()}`, title: item.title, amount: Math.abs(item.amount), direction,
-      category: categories.some(([label]) => label === item.kind) ? item.kind : "Other",
+      category: categories.some(([label]) => label === item.kind)
+        ? item.kind
+        : (item.kind || categories[categories.length - 1]?.[0] || (direction === "income" ? "Support" : "Repairs")),
       walletLocalId: wallet ? getWalletLocalId(wallet) : "",
       firstDue: firstFutureMonthlyDate(localDateKey(getActivityDate(item)), localDateKey()),
       repeat: "monthly", reminder: false,
@@ -1848,6 +1913,11 @@ export default function App() {
                         scheduleCount={schedules.length}
                         onOpenBudget={handleOpenBudgetSheet}
                         onOpenCategoryBudgets={() => handleOpenCategoryBudget(null)}
+                        onOpenCategories={() => setCategoriesOpen(true)}
+                        categoryCount={
+                          categoriesConfig.expense.length +
+                          categoriesConfig.income.length
+                        }
                         onOpenSchedules={() => openSheet("schedule")}
                         payLaterCount={payLaterAccounts.length}
                         payLaterUnpaidTotal={payLaterUnpaidTotal}
@@ -2103,6 +2173,8 @@ export default function App() {
               next && next > 0 ? String(next) : ""
             ).catch(() => {});
           }}
+          expenseCategories={categoriesConfig.expense}
+          incomeCategories={categoriesConfig.income}
           theme={theme}
         />
       )}
@@ -2400,9 +2472,18 @@ export default function App() {
       <AiAssistantModal
         visible={aiModalOpen}
         wallets={wallets}
+        expenseCategories={categoriesConfig.expense}
+        incomeCategories={categoriesConfig.income}
         theme={theme}
         onSaveBatch={handleSaveAiBatch}
         onClose={() => setAiModalOpen(false)}
+      />
+      <ManageCategoriesModal
+        visible={categoriesOpen}
+        categories={categoriesConfig}
+        theme={theme}
+        onSave={handleSaveCategories}
+        onClose={() => setCategoriesOpen(false)}
       />
       <ConfirmBottomSheet
         visible={aiOfflineOpen}

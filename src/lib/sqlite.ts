@@ -7,7 +7,8 @@ import type { CategoryLimits } from "../types/budget";
 import { favoriteKey, readFavorites } from "../types/favorite";
 import type { Favorite } from "../types/favorite";
 import { HomeSectionConfig, normalizeHomeSections } from "../types/homeLayout";
-import { PayLaterAccount, readPayLaterAccounts } from "../types/paylater";
+import { type PayLaterAccount, readPayLaterAccounts } from "../types/paylater";
+import { type CategoriesConfig, readCategoriesConfig } from "../types/categories";
 import type { PitakaBackupPayload } from "./backup";
 import { AccentPaletteId, isAccentPaletteId } from "../components/SharedUI";
 import {
@@ -199,6 +200,7 @@ export async function loadLocalState(): Promise<{
   favorites: Favorite[];
   homeSections: HomeSectionConfig[];
   payLaterAccounts: PayLaterAccount[];
+  categories: CategoriesConfig;
   onboardingSeen: boolean;
 }> {
   const db = await getDb();
@@ -310,6 +312,7 @@ export async function loadLocalState(): Promise<{
     favorites: readFavorites(settingsMap),
     homeSections: normalizeHomeSections(parsedHomeSections),
     payLaterAccounts: readPayLaterAccounts(settingsMap),
+    categories: readCategoriesConfig(settingsMap),
     onboardingSeen: settingsMap.get("onboarding_seen") === "1",
   };
 }

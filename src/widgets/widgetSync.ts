@@ -61,6 +61,8 @@ type WidgetSyncInput = {
   isLocked: boolean;
   hasAppLockPin?: boolean;
   leather: ThemeColors['leather'];
+  expenseCategories?: [string, string][];
+  incomeCategories?: [string, string][];
 };
 
 // Lazily load widget instances only on Android native builds (never crashes Expo Go).
@@ -121,6 +123,8 @@ export function syncHomeWidgets({
   isLocked,
   hasAppLockPin = isLocked,
   leather,
+  expenseCategories,
+  incomeCategories,
 }: WidgetSyncInput): void {
   const widgets = getNativeWidgets();
   if (!widgets) return;
@@ -324,6 +328,8 @@ export function syncHomeWidgets({
       monthEarned: earned,
       monthSpent: spent,
       todaySpent,
+      expenseCategories,
+      incomeCategories,
     });
   } catch {
     // Ignore transient widget host errors when app is backgrounded.

@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, getActivityDate, isExpenseActivity } from "./wallet";
+import { getActivityDate, isExpenseActivity } from "./wallet";
 import type { ActivityItem } from "./wallet";
 
 export type CategoryLimits = Record<string, number>;
@@ -8,12 +8,16 @@ export type CategorySpending = {
   transactions: ActivityItem[];
 };
 
-export const categoryLimitKey = (category: string) => `category_limit:${category}`;
+const LIMIT_PREFIX = "category_limit:";
+export const categoryLimitKey = (category: string) => `${LIMIT_PREFIX}${category}`;
 
 export function readCategoryLimits(settings: ReadonlyMap<string, string>): CategoryLimits {
   const limits: CategoryLimits = {};
-  for (const [category] of EXPENSE_CATEGORIES) {
-    const limit = Number(settings.get(categoryLimitKey(category)));
+  for (const [key, raw] of settings) {
+    if (!key.startsWith(LIMIT_PREFIX)) continue;
+    const category = key.slice(LIMIT_PREFIX.length);
+    if (!category) continue;
+    const limit = Number(raw);
     if (Number.isFinite(limit) && limit > 0) limits[category] = limit;
   }
   return limits;

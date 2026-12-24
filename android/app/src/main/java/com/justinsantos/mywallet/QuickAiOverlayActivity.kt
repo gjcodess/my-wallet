@@ -108,6 +108,8 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private var baseMonthEarned: Double = 0.0
   private var baseMonthSpent: Double = 0.0
   private var baseTodaySpent: Double = 0.0
+  private var expenseCategories: List<Pair<String, String>> = EXPENSE_CATEGORIES
+  private var incomeCategories: List<Pair<String, String>> = INCOME_CATEGORIES
   private var drafts: MutableList<DraftTx> = mutableListOf()
   private var theme: LeatherTheme = LEATHER_THEMES["navy"]!!
   private var supabaseUrl: String = DEFAULT_SUPABASE_URL
@@ -229,6 +231,26 @@ class QuickAiOverlayActivity : AppCompatActivity() {
         baseTodaySpent = snap.optDouble("todaySpent", 0.0)
         snap.optString("supabaseUrl", "").takeIf { it.isNotBlank() }?.let { supabaseUrl = it }
         snap.optString("supabaseKey", "").takeIf { it.isNotBlank() }?.let { supabaseKey = it }
+        snap.optJSONArray("expenseCategories")?.let { ecArr ->
+          val parsed = mutableListOf<Pair<String, String>>()
+          for (i in 0 until ecArr.length()) {
+            val pair = ecArr.optJSONArray(i) ?: continue
+            val lbl = pair.optString(0, "").trim()
+            val ic = pair.optString(1, "tag").trim().ifBlank { "tag" }
+            if (lbl.isNotEmpty()) parsed.add(lbl to ic)
+          }
+          if (parsed.isNotEmpty()) expenseCategories = parsed
+        }
+        snap.optJSONArray("incomeCategories")?.let { icArr ->
+          val parsed = mutableListOf<Pair<String, String>>()
+          for (i in 0 until icArr.length()) {
+            val pair = icArr.optJSONArray(i) ?: continue
+            val lbl = pair.optString(0, "").trim()
+            val ic = pair.optString(1, "cash").trim().ifBlank { "cash" }
+            if (lbl.isNotEmpty()) parsed.add(lbl to ic)
+          }
+          if (parsed.isNotEmpty()) incomeCategories = parsed
+        }
 
         val arr = snap.optJSONArray("wallets") ?: JSONArray()
         for (i in 0 until arr.length()) {
@@ -793,8 +815,8 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       val payload = JSONObject().apply {
         put("text", text)
         put("wallets", JSONArray(walletNames))
-        put("expenseCategories", JSONArray(EXPENSE_CATEGORIES.map { it.first }))
-        put("incomeCategories", JSONArray(INCOME_CATEGORIES.map { it.first }))
+        put("expenseCategories", JSONArray(expenseCategories.map { it.first }))
+        put("incomeCategories", JSONArray(incomeCategories.map { it.first }))
         put("localNowIso", toLocalIsoWithOffset(Date()))
       }
       val url = URL("${supabaseUrl.trimEnd('/')}/functions/v1/parse-transactions")
@@ -841,13 +863,13 @@ class QuickAiOverlayActivity : AppCompatActivity() {
 
         val validCats = when (type) {
           "transfer" -> listOf("Transfer")
-          "income" -> INCOME_CATEGORIES.map { it.first }
-          else -> EXPENSE_CATEGORIES.map { it.first }
+          "income" -> incomeCategories.map { it.first }
+          else -> expenseCategories.map { it.first }
         }
         val rawCat = item.optString("category")
         val category = validCats.firstOrNull { it.equals(rawCat, ignoreCase = true) }
           ?: validCats.firstOrNull()
-          ?: "Other"
+          ?: if (type == "income") "Support" else "Repairs"
         val icon = resolveIcon(type, category)
         val amount = ((item.optDouble("amount", 0.0)) * 100.0).roundToInt() / 100.0
         if (amount <= 0.0) continue
@@ -1584,7 +1606,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       "Gifts" to "gift",
       "Pets" to "heart",
       "Savings" to "wallet",
-      "Other" to "more"
+      "Repairs" to "adjust"
     )
 
     private val INCOME_CATEGORIES = listOf(
@@ -1608,7 +1630,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       "Tip" to "star",
       "Gift" to "gift",
       "Prize" to "sparkles",
-      "Other" to "more"
+      "Support" to "users"
     )
   }
 }

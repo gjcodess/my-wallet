@@ -143,6 +143,8 @@ export function SheetModal({
   budgetCategory,
   onSaveCategoryLimit,
   onSaveMonthlyBudget,
+  expenseCategories = EXPENSE_CATEGORIES,
+  incomeCategories = INCOME_CATEGORIES,
   theme,
 }: {
   type: Exclude<Sheet, null>;
@@ -187,6 +189,8 @@ export function SheetModal({
   budgetCategory: string | null;
   onSaveCategoryLimit: (category: string, limit: number | null) => Promise<void>;
   onSaveMonthlyBudget?: (next: number | null) => void;
+  expenseCategories?: [string, string][];
+  incomeCategories?: [string, string][];
   theme: ThemeColors;
 }) {
   const insets = useSafeAreaInsets();
@@ -731,7 +735,7 @@ export function SheetModal({
   const entryWallet = activeWallets.find((w) => w.id === walletId) || activeWallets[0];
 
   const entryCategories =
-    entryType === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+    entryType === "expense" ? expenseCategories : incomeCategories;
 
   const entryIcon =
     entryCategories.find(([label]) => label === entryCategory)?.[1] || "adjust";
@@ -1597,12 +1601,13 @@ export function SheetModal({
             )}
             {type === "schedule" && (
               <ScheduleManager schedules={schedules} wallets={wallets} hidden={hidden} theme={theme}
+                expenseCategories={expenseCategories} incomeCategories={incomeCategories}
                 seed={scheduleSeed} onSave={onSaveSchedule} onDelete={onDeleteSchedule} onRecord={onOpenScheduledEntry}
                 onRequestDelete={setPendingDelete} onFooterChange={setScheduleFooter} />
             )}
             {type === "categories" && (() => {
               const isIncome = catModalMode === "Income";
-              const defs = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+              const defs = isIncome ? incomeCategories : expenseCategories;
               const totals = new Map<string, { icon: string; label: string; amount: number }>();
               for (const [label, icon] of defs) {
                 totals.set(label, { icon, label, amount: 0 });
@@ -1615,7 +1620,7 @@ export function SheetModal({
                 if (!match) continue;
                 const amt = Math.abs(item.amount);
                 grandTotal += amt;
-                const label = item.kind || "Other";
+                const label = item.kind || (isIncome ? "Support" : "Repairs");
                 const existing = totals.get(label);
                 if (existing) {
                   existing.amount += amt;
@@ -1766,6 +1771,7 @@ export function SheetModal({
             })()}
             {type === "category-budget" && (
               <CategoryBudgetSheet limits={categoryLimits} spending={monthlySpending} hidden={hidden}
+                expenseCategories={expenseCategories}
                 theme={theme} selectedCategory={budgetCategory} onSave={onSaveCategoryLimit} onTransaction={onOpenTransaction}
                 onScrollToTop={scrollToTop} onFooterChange={setBudgetFooter} />
             )}
@@ -4788,7 +4794,7 @@ export function SheetModal({
                 wallets.find((w) => w.id !== editSrcWallet?.id) ||
                 wallets[0];
               const editCats =
-                txDirection === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+                txDirection === "expense" ? expenseCategories : incomeCategories;
               const editInvalid =
                 !editNum ||
                 editNum <= 0 ||

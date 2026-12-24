@@ -96,10 +96,12 @@ export type ScheduleFooterState = {
   onPrimary: () => void;
 };
 
-export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, seed, onSave, onDelete, onRequestDelete, onFooterChange }: ScheduleListProps & {
+export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, seed, onSave, onDelete, onRequestDelete, onFooterChange, expenseCategories = EXPENSE_CATEGORIES, incomeCategories = INCOME_CATEGORIES }: ScheduleListProps & {
   seed?: Schedule | null;
   onSave: (schedule: Schedule) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  expenseCategories?: [string, string][];
+  incomeCategories?: [string, string][];
   onRequestDelete?: (req: {
     title: string;
     message: string;
@@ -214,7 +216,7 @@ export function ScheduleManager({ schedules, wallets, hidden, theme, onRecord, s
   );
 
   const existing = schedules.find(({ id }) => id === draft.id);
-  const categories = draft.direction === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = draft.direction === "income" ? incomeCategories : expenseCategories;
   const selectableWallets = wallets.some((w) => !w.isHidden)
     ? wallets.filter((w) => !w.isHidden || getWalletLocalId(w) === draft.walletLocalId)
     : wallets;
