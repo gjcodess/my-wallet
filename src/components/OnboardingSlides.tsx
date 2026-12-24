@@ -82,6 +82,18 @@ const SLIDES: SlideSpec[] = [
     ],
   },
   {
+    id: "ai",
+    eyebrow: "AI ASSISTANT",
+    title: "Type it like you say it",
+    subtitle:
+      "Log single or multiple expenses, income, and transfers in plain language. Review the smart preview and save in one tap.",
+    features: [
+      { icon: "sparkles", text: "Parses natural phrases & batch entries" },
+      { icon: "clock", text: "Understands past or future dates & times" },
+      { icon: "check", text: "Review & edit every draft before saving" },
+    ],
+  },
+  {
     id: "insights",
     eyebrow: "BUDGETS & INSIGHTS",
     title: "See where your money goes",
@@ -91,6 +103,18 @@ const SLIDES: SlideSpec[] = [
       { icon: "pie", text: "Visual category & wallet distribution" },
       { icon: "trend", text: "Monthly cashflow & savings overview" },
       { icon: "tag", text: "Custom monthly & category budget limits" },
+    ],
+  },
+  {
+    id: "widgets",
+    eyebrow: "HOME SCREEN WIDGETS",
+    title: "Your wallet at a glance",
+    subtitle:
+      "Pin stitched leather widgets in 4×2 or compact 2×2 sizes to check balances, track budgets, or launch AI Quick Log instantly.",
+    features: [
+      { icon: "grid", text: "5 stitched widgets in 4×2 and 2×2 sizes" },
+      { icon: "sparkles", text: "Floating Quick AI card right above your keyboard" },
+      { icon: "eye-off", text: "Independent visibility eye toggle on each widget" },
     ],
   },
   {
@@ -473,7 +497,203 @@ const InsightsShowcase = React.memo(function InsightsShowcase({
 });
 
 /* -------------------------------------------------------------------------- */
-/* Slide 4 Visual: Interactive Leather Swatches + Privacy Badges              */
+/* Slide 3 Visual: Natural-Language AI Assistant Showcase                     */
+/* -------------------------------------------------------------------------- */
+const AiShowcase = React.memo(function AiShowcase({
+  theme,
+}: {
+  theme: ThemeColors;
+}) {
+  return (
+    <View style={styles.visualStage}>
+      <View
+        style={[
+          styles.showcaseCard,
+          styles.showcasePad,
+          {
+            backgroundColor: theme.leather.colors[1],
+            borderColor: theme.leather.edge,
+          },
+          cardShadow(theme.dark),
+        ]}
+      >
+        <DarkLeatherSurface theme={theme} radius={26} />
+
+        {/* Prompt input preview */}
+        <View style={styles.aiPromptBox}>
+          <View style={styles.aiPromptBadge}>
+            <Icon name="sparkles" size={12} color="#121a2d" />
+          </View>
+          <Text style={styles.aiPromptText} numberOfLines={1}>
+            “coffee 150 cash, grab 300 bpi”
+          </Text>
+        </View>
+
+        {/* Parsed divider */}
+        <View style={styles.aiParsedMeta}>
+          <View style={styles.aiParsedLine} />
+          <View style={styles.aiParsedChip}>
+            <Icon name="arrow-down" size={10} color="#6ee7b7" strokeWidth={2.6} />
+            <Text style={styles.aiParsedChipText}>2 entries detected</Text>
+          </View>
+          <View style={styles.aiParsedLine} />
+        </View>
+
+        {/* Draft rows */}
+        <View style={styles.txPreviewList}>
+          <View style={styles.txPreviewRow}>
+            <View style={styles.aiCheckBox}>
+              <Icon name="check" size={11} color="#121a2d" strokeWidth={3} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.txTitle}>Coffee</Text>
+              <Text style={styles.txMeta}>Food · Cash · Today</Text>
+            </View>
+            <Text style={[styles.txAmount, { color: "#fda4af" }]}>-₱150.00</Text>
+          </View>
+
+          <View style={styles.txDivider} />
+
+          <View style={styles.txPreviewRow}>
+            <View style={styles.aiCheckBox}>
+              <Icon name="check" size={11} color="#121a2d" strokeWidth={3} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.txTitle}>Grab</Text>
+              <Text style={styles.txMeta}>Transport · BPI Savings · Today</Text>
+            </View>
+            <Text style={[styles.txAmount, { color: "#fda4af" }]}>-₱300.00</Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Slide 5 Visual: Home Screen Widgets Showcase                               */
+/* -------------------------------------------------------------------------- */
+const WidgetsShowcase = React.memo(function WidgetsShowcase({
+  theme,
+}: {
+  theme: ThemeColors;
+}) {
+  return (
+    <View style={styles.visualStage}>
+      <View
+        style={[
+          styles.showcaseCard,
+          styles.showcasePad,
+          {
+            backgroundColor: theme.leather.colors[1],
+            borderColor: theme.leather.edge,
+          },
+          cardShadow(theme.dark),
+        ]}
+      >
+        <DarkLeatherSurface theme={theme} radius={26} />
+
+        {/* Mini 4x2 Quick Log Widget */}
+        <View
+          style={[
+            styles.miniWidgetCard,
+            {
+              backgroundColor: hexToRgba(theme.leather.colors[2], 0.52),
+              borderColor: hexToRgba(theme.leather.thread, 0.34),
+            },
+          ]}
+        >
+          <View style={styles.miniWidgetTop}>
+            <Image
+              source={PITAKA_TITLE_WHITE}
+              style={styles.miniWidgetLogo}
+              resizeMode="contain"
+            />
+            <View style={styles.miniWidgetRight}>
+              <Text style={[styles.miniWidgetLabel, { color: theme.leather.thread }]}>
+                AVAILABLE
+              </Text>
+              <View style={styles.miniWidgetEye}>
+                <Icon name="eye" size={10} color="#f6f7fb" />
+              </View>
+            </View>
+          </View>
+          <Text style={styles.miniWidgetBalance}>₱88,309.85</Text>
+          <View style={styles.miniWidgetBtnRow}>
+            <View style={styles.miniWidgetPillLight}>
+              <Icon name="plus" size={10} color="#121a2d" strokeWidth={2.8} />
+              <Text style={styles.miniWidgetPillLightText}>Log</Text>
+            </View>
+            <View
+              style={[
+                styles.miniWidgetPillDark,
+                { borderColor: hexToRgba(theme.leather.thread, 0.45) },
+              ]}
+            >
+              <Icon name="sparkles" size={10} color="#f6f7fb" />
+              <Text style={styles.miniWidgetPillDarkText}>AI</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Bottom row: Mini Monthly Pulse + Mini Wallets Stack */}
+        <View style={styles.miniWidgetGrid}>
+          <View
+            style={[
+              styles.miniWidgetHalf,
+              {
+                backgroundColor: hexToRgba(theme.leather.colors[2], 0.52),
+                borderColor: hexToRgba(theme.leather.thread, 0.34),
+              },
+            ]}
+          >
+            <View style={styles.miniWidgetTop}>
+              <Text style={[styles.miniWidgetTinyLabel, { color: theme.leather.thread }]}>
+                Dec pulse
+              </Text>
+              <View style={styles.miniWidgetEyeSmall}>
+                <Icon name="eye-off" size={8.5} color="#f6f7fb" />
+              </View>
+            </View>
+            <Text style={styles.miniWidgetHalfVal}>••••</Text>
+            <View style={styles.miniWidgetBarTrack}>
+              <View style={styles.miniWidgetBarFill} />
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.miniWidgetHalf,
+              styles.miniWidgetStackBox,
+              {
+                backgroundColor: hexToRgba(theme.leather.colors[2], 0.52),
+                borderColor: hexToRgba(theme.leather.thread, 0.34),
+              },
+            ]}
+          >
+            <View style={[styles.miniStackStrip, { backgroundColor: "#7f1d1d" }]} />
+            <View style={[styles.miniStackStrip, { backgroundColor: "#1f2937", marginTop: -4 }]} />
+            <View style={[styles.miniStackStrip, { backgroundColor: "#0057e7", marginTop: -4 }]} />
+            <View
+              style={[
+                styles.miniStackPocket,
+                {
+                  backgroundColor: theme.leather.colors[1],
+                  borderTopColor: hexToRgba(theme.leather.thread, 0.45),
+                },
+              ]}
+            >
+              <Text style={styles.miniStackAmt}>3 cards</Text>
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Slide 6 Visual: Interactive Leather Swatches + Privacy Badges              */
 /* -------------------------------------------------------------------------- */
 const PrivacyCraftShowcase = React.memo(function PrivacyCraftShowcase({
   theme,
@@ -822,10 +1042,12 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
               contentContainerStyle={styles.slideInner}
             >
               {/* Bespoke Leather Feature Showcase */}
-              {idx === 0 && <WalletShowcase theme={theme} />}
-              {idx === 1 && <TrackingShowcase theme={theme} />}
-              {idx === 2 && <InsightsShowcase theme={theme} />}
-              {idx === 3 && (
+              {slide.id === "wallets" && <WalletShowcase theme={theme} />}
+              {slide.id === "tracking" && <TrackingShowcase theme={theme} />}
+              {slide.id === "ai" && <AiShowcase theme={theme} />}
+              {slide.id === "insights" && <InsightsShowcase theme={theme} />}
+              {slide.id === "widgets" && <WidgetsShowcase theme={theme} />}
+              {slide.id === "privacy" && (
                 <PrivacyCraftShowcase
                   theme={theme}
                   selectedFinish={leatherFinish}
@@ -1443,6 +1665,239 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontSize: 11,
     lineHeight: 14,
+    includeFontPadding: false,
+    color: "#f6f7fb",
+  },
+  /* Slide 3: AI Assistant */
+  aiPromptBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    backgroundColor: "rgba(7, 14, 24, 0.42)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.14)",
+  },
+  aiPromptBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    backgroundColor: "#f6f4ee",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  aiPromptText: {
+    flex: 1,
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+    fontSize: 12.5,
+    lineHeight: 16,
+    includeFontPadding: false,
+    color: "#f6f7fb",
+  },
+  aiParsedMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  aiParsedLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+  },
+  aiParsedChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    height: 20,
+    borderRadius: 99,
+    backgroundColor: "rgba(110, 231, 183, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(110, 231, 183, 0.28)",
+  },
+  aiParsedChipText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+    fontSize: 9.5,
+    lineHeight: 12,
+    includeFontPadding: false,
+    marginTop: 1,
+    color: "#6ee7b7",
+  },
+  aiCheckBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    backgroundColor: "#f6f4ee",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /* Slide 5: Home Screen Widgets */
+  miniWidgetCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 12,
+    gap: 6,
+  },
+  miniWidgetTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  miniWidgetLogo: {
+    width: 50,
+    height: 16,
+  },
+  miniWidgetRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  miniWidgetLabel: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 8.5,
+    letterSpacing: 0.7,
+    includeFontPadding: false,
+  },
+  miniWidgetEye: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniWidgetEyeSmall: {
+    width: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniWidgetBalance: {
+    fontFamily: "Poppins_800ExtraBold",
+    fontWeight: "800",
+    fontSize: 19,
+    lineHeight: 23,
+    includeFontPadding: false,
+    color: "#f6f7fb",
+    textAlign: "center",
+    marginVertical: 2,
+  },
+  miniWidgetBtnRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  miniWidgetPillLight: {
+    flex: 1,
+    height: 26,
+    borderRadius: 9,
+    backgroundColor: "#f6f4ee",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  miniWidgetPillLightText: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 10.5,
+    lineHeight: 13,
+    includeFontPadding: false,
+    marginTop: 1,
+    color: "#121a2d",
+  },
+  miniWidgetPillDark: {
+    flex: 1,
+    height: 26,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  miniWidgetPillDarkText: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 10.5,
+    lineHeight: 13,
+    includeFontPadding: false,
+    marginTop: 1,
+    color: "#f6f7fb",
+  },
+  miniWidgetGrid: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  miniWidgetHalf: {
+    flex: 1,
+    height: 76,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    padding: 10,
+    justifyContent: "space-between",
+    overflow: "hidden",
+  },
+  miniWidgetTinyLabel: {
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+    fontSize: 9.5,
+    lineHeight: 12,
+    includeFontPadding: false,
+  },
+  miniWidgetHalfVal: {
+    fontFamily: "Poppins_800ExtraBold",
+    fontWeight: "800",
+    fontSize: 14,
+    lineHeight: 18,
+    includeFontPadding: false,
+    color: "#f6f7fb",
+  },
+  miniWidgetBarTrack: {
+    height: 4,
+    borderRadius: 99,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    overflow: "hidden",
+  },
+  miniWidgetBarFill: {
+    width: "56%",
+    height: "100%",
+    borderRadius: 99,
+    backgroundColor: "#6ee7b7",
+  },
+  miniWidgetStackBox: {
+    padding: 0,
+    paddingTop: 8,
+    paddingHorizontal: 8,
+    justifyContent: "flex-end",
+  },
+  miniStackStrip: {
+    height: 16,
+    borderTopLeftRadius: 7,
+    borderTopRightRadius: 7,
+  },
+  miniStackPocket: {
+    marginHorizontal: -8,
+    height: 28,
+    borderTopWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniStackAmt: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 9.5,
+    lineHeight: 12,
     includeFontPadding: false,
     color: "#f6f7fb",
   },
