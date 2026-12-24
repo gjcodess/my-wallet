@@ -3,6 +3,7 @@ import {
   Column,
   Image,
   LinearProgressIndicator,
+  Row,
   Spacer,
   Text,
 } from '@expo/ui/jetpack-compose';
@@ -163,13 +164,21 @@ function MonthlyPulseCompactWidgetView(
               </Text>
             </Box>
             <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
-              <Text
-                color={data.threadColor}
-                maxLines={1}
-                style={{ fontSize: 10, fontWeight: '600' }}
-              >
-                {data.budgetShortDetail}
-              </Text>
+              <Row verticalAlignment="center">
+                <Text
+                  color={data.threadColor}
+                  maxLines={1}
+                  style={{ fontSize: 10, fontWeight: '600' }}
+                >
+                  {data.budgetShortDetail}
+                </Text>
+                <Spacer modifiers={[width(2)]} />
+                <Image
+                  source={{ uri: 'widget_icon_chevron_thread' }}
+                  contentScale="fit"
+                  modifiers={[width(9), height(9)]}
+                />
+              </Row>
             </Box>
           </Box>
 

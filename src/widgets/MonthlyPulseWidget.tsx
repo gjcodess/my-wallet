@@ -211,13 +211,21 @@ function MonthlyPulseWidgetView(
               </Text>
             </Box>
             <Box contentAlignment="centerEnd" modifiers={[fillMaxWidth()]}>
-              <Text
-                color={data.threadColor}
-                maxLines={1}
-                style={{ fontSize: 11, fontWeight: '600' }}
-              >
-                {data.budgetDetail}
-              </Text>
+              <Row verticalAlignment="center">
+                <Text
+                  color={data.threadColor}
+                  maxLines={1}
+                  style={{ fontSize: 11, fontWeight: '600' }}
+                >
+                  {data.budgetDetail}
+                </Text>
+                <Spacer modifiers={[width(3)]} />
+                <Image
+                  source={{ uri: 'widget_icon_chevron_thread' }}
+                  contentScale="fit"
+                  modifiers={[width(10), height(10)]}
+                />
+              </Row>
             </Box>
           </Box>
 

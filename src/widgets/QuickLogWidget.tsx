@@ -1,4 +1,4 @@
-import { Box, Column, Image, Spacer, Text } from '@expo/ui/jetpack-compose';
+import { Box, Column, Image, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
 import {
   cornerRadius,
   fillMaxSize,
@@ -126,23 +126,31 @@ function QuickLogWidgetView(
               contentAlignment="center"
               modifiers={[
                 width(142),
-                height(45),
-                cornerRadius(14),
+                height(42),
+                cornerRadius(13),
                 openURL('pitaka://log'),
               ]}
             >
               <Image
                 source={{ uri: data.pillLightRes }}
                 contentScale="fillBounds"
-                modifiers={[fillMaxSize(), cornerRadius(14)]}
+                modifiers={[fillMaxSize(), cornerRadius(13)]}
               />
-              <Text
-                color={data.buttonLightInk}
-                maxLines={1}
-                style={{ fontSize: 14, fontWeight: '700' }}
-              >
-                +  Log
-              </Text>
+              <Row verticalAlignment="center">
+                <Image
+                  source={{ uri: 'widget_icon_plus_dark' }}
+                  contentScale="fit"
+                  modifiers={[width(14), height(14)]}
+                />
+                <Spacer modifiers={[width(6)]} />
+                <Text
+                  color={data.buttonLightInk}
+                  maxLines={1}
+                  style={{ fontSize: 13.5, fontWeight: '700' }}
+                >
+                  Log
+                </Text>
+              </Row>
             </Box>
           </Box>
 
@@ -151,23 +159,31 @@ function QuickLogWidgetView(
               contentAlignment="center"
               modifiers={[
                 width(142),
-                height(45),
-                cornerRadius(14),
+                height(42),
+                cornerRadius(13),
                 openURL('pitaka-ai://quick'),
               ]}
             >
               <Image
                 source={{ uri: data.pillDarkRes }}
                 contentScale="fillBounds"
-                modifiers={[fillMaxSize(), cornerRadius(14)]}
+                modifiers={[fillMaxSize(), cornerRadius(13)]}
               />
-              <Text
-                color="#f6f7f2"
-                maxLines={1}
-                style={{ fontSize: 14, fontWeight: '700' }}
-              >
-                ✦  AI
-              </Text>
+              <Row verticalAlignment="center">
+                <Image
+                  source={{ uri: 'widget_icon_sparkle' }}
+                  contentScale="fit"
+                  modifiers={[width(14), height(14)]}
+                />
+                <Spacer modifiers={[width(6)]} />
+                <Text
+                  color="#f6f7f2"
+                  maxLines={1}
+                  style={{ fontSize: 13.5, fontWeight: '700' }}
+                >
+                  AI
+                </Text>
+              </Row>
             </Box>
           </Box>
         </Box>

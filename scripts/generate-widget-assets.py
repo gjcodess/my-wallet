@@ -226,7 +226,8 @@ def build_card(w, h, radius, c_top, c_mid, c_bot, c_edge, c_thread):
     return base.resize((w, h), Image.Resampling.LANCZOS)
 
 
-def build_pill_light(w=308, h=96, radius=28):
+def build_pill_light(w=426, h=126, radius=39):
+    """Unified stitched ivory pill matching QuickAiOverlayActivity makeStitchedPill (3x dp scale)."""
     ss = 2
     W, H, R = w * ss, h * ss, radius * ss
     base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -239,27 +240,27 @@ def build_pill_light(w=308, h=96, radius=28):
         for x in range(W):
             bpx[x, y] = (*col, 255)
 
-    # Exact LightLeatherSurface grain (accent @ 0.13) + faint Saffiano weave
     light_tex = os.path.join(TEX_DIR, "leather-grain-light.png")
     saffiano_tex = os.path.join(TEX_DIR, "saffiano-grain.png")
     base = Image.alpha_composite(
-        base, tile_tinted_texture(saffiano_tex, W, H, hex_to_rgb("#243b50"), 0.08, scale=4)
+        base, tile_tinted_texture(saffiano_tex, W, H, hex_to_rgb("#243b50"), 0.06, scale=4)
     )
     base = Image.alpha_composite(
-        base, tile_tinted_texture(light_tex, W, H, hex_to_rgb("#243b50"), 0.13, scale=4)
+        base, tile_tinted_texture(light_tex, W, H, hex_to_rgb("#243b50"), 0.10, scale=4)
     )
 
     draw = ImageDraw.Draw(base, "RGBA")
-    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(20, 38, 56, 75), width=2)
-    inset = 6 * ss
+    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(20, 38, 56, 75), width=3 * ss)
+    # 3.5dp inset at 3x dp => 10.5px => 21px at 2x supersample
+    inset = round(10.5 * ss)
     draw_dashed_rounded_rect(
         draw,
         (inset, inset, W - 1 - inset, H - 1 - inset),
-        r=max(8, R - inset),
-        color_rgba=(36, 59, 80, 118),
-        width=max(2, round(1.2 * ss)),
-        dash_len=5.0 * ss,
-        gap_len=3.8 * ss,
+        r=max(6, R - inset),
+        color_rgba=(36, 59, 80, 120),
+        width=max(2, round(3.3 * ss)),
+        dash_len=12.0 * ss,
+        gap_len=9.0 * ss,
     )
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=R, fill=255)
@@ -268,38 +269,66 @@ def build_pill_light(w=308, h=96, radius=28):
 
 
 def build_pill_dark(w, h, radius, c_mid, c_bot, c_edge, c_thread):
+    """Unified stitched dark leather pill matching QuickAiOverlayActivity makeStitchedPill (3x dp scale)."""
     ss = 2
     W, H, R = w * ss, h * ss, radius * ss
     base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     bpx = base.load()
-    rgb_mid = hex_to_rgb(c_mid)
     rgb_bot = hex_to_rgb(c_bot)
     rgb_edge = hex_to_rgb(c_edge)
     rgb_thread = hex_to_rgb(c_thread)
     for y in range(H):
         t = y / (H - 1)
-        col = lerp_rgb(lerp_rgb(rgb_mid, rgb_bot, 0.45), rgb_edge, t)
+        col = lerp_rgb(rgb_bot, rgb_edge, t)
         for x in range(W):
             bpx[x, y] = (*col, 255)
 
     base = apply_app_dark_textures(base, rgb_thread, scale=4)
 
     draw = ImageDraw.Draw(base, "RGBA")
-    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(*rgb_thread, 155), width=2)
-    inset = 6 * ss
+    draw.rounded_rectangle([1, 1, W - 2, H - 2], radius=R, outline=(*rgb_thread, 145), width=3 * ss)
+    inset = round(10.5 * ss)
     draw_dashed_rounded_rect(
         draw,
         (inset, inset, W - 1 - inset, H - 1 - inset),
-        r=max(8, R - inset),
-        color_rgba=(*rgb_thread, 170),
-        width=max(2, round(1.15 * ss)),
-        dash_len=5.0 * ss,
-        gap_len=3.8 * ss,
+        r=max(6, R - inset),
+        color_rgba=(*rgb_thread, 165),
+        width=max(2, round(3.3 * ss)),
+        dash_len=12.0 * ss,
+        gap_len=9.0 * ss,
     )
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=R, fill=255)
     base.putalpha(mask)
     return base.resize((w, h), Image.Resampling.LANCZOS)
+
+
+def build_unified_widget_icons():
+    """Generate crisp 4x retina vector icons matching Pitaka's in-app stroke style."""
+    s = 96
+    # 1. Dark + icon (for ivory + Log and compact + buttons)
+    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    ink = (18, 26, 45, 255)
+    d.rounded_rectangle([18, 42, 78, 54], radius=6, fill=ink)
+    d.rounded_rectangle([42, 18, 54, 78], radius=6, fill=ink)
+    im.save(os.path.join(OUT_DIR, "widget_icon_plus_dark.png"), optimize=True)
+
+    # 2. White 4-point sparkle icon (for dark AI pills)
+    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    draw_sparkle(d, s / 2, s / 2, s * 0.42, (246, 247, 242, 255))
+    im.save(os.path.join(OUT_DIR, "widget_icon_sparkle.png"), optimize=True)
+
+    # 3. Soft silver chevron-right icon (for Monthly Pulse Tap to set / Set)
+    im = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    thread = (162, 176, 189, 255)
+    pts = [(36, 18), (64, 48), (36, 78)]
+    d.line(pts, fill=thread, width=10, joint="curve")
+    for (cx, cy) in (pts[0], pts[2]):
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=thread)
+    im.save(os.path.join(OUT_DIR, "widget_icon_chevron_thread.png"), optimize=True)
 
 
 def build_pitaka_title_drawable():
@@ -876,10 +905,10 @@ def main():
         wpocket = build_wallet_pocket(740, 140, c_top, c_mid, c_bot, c_edge, c_thread)
         wpocket.save(os.path.join(OUT_DIR, f"widget_wallet_pocket_{fid}.png"), optimize=True)
 
-        pill = build_pill_dark(308, 96, 28, c_mid, c_bot, c_edge, c_thread)
+        pill = build_pill_dark(426, 126, 39, c_mid, c_bot, c_edge, c_thread)
         pill.save(os.path.join(OUT_DIR, f"widget_pill_{fid}.png"), optimize=True)
 
-        sq_pill = build_pill_dark(134, 84, 26, c_mid, c_bot, c_edge, c_thread)
+        sq_pill = build_pill_dark(192, 120, 39, c_mid, c_bot, c_edge, c_thread)
         sq_pill.save(os.path.join(OUT_DIR, f"widget_pill_sq_{fid}.png"), optimize=True)
 
         if fid == "navy":
@@ -892,10 +921,11 @@ def main():
             navy_wallet_back, navy_wallet_pocket = wback, wpocket
 
     build_wallet_button_icons()
-    light_pill = build_pill_light(308, 96, 28)
+    build_unified_widget_icons()
+    light_pill = build_pill_light(426, 126, 39)
     light_pill.save(os.path.join(OUT_DIR, "widget_pill_light.png"), optimize=True)
 
-    sq_light_pill = build_pill_light(134, 84, 26)
+    sq_light_pill = build_pill_light(192, 120, 39)
     sq_light_pill.save(os.path.join(OUT_DIR, "widget_pill_sq_light.png"), optimize=True)
 
     tw, th = build_pitaka_title_drawable()

@@ -111,7 +111,7 @@ function QuickLogCompactWidgetView(
               contentAlignment="center"
               modifiers={[
                 width(64),
-                height(38),
+                height(40),
                 cornerRadius(13),
                 openURL('pitaka://log'),
               ]}
@@ -121,13 +121,11 @@ function QuickLogCompactWidgetView(
                 contentScale="fillBounds"
                 modifiers={[fillMaxSize(), cornerRadius(13)]}
               />
-              <Text
-                color={data.buttonLightInk}
-                maxLines={1}
-                style={{ fontSize: 19, fontWeight: '700' }}
-              >
-                +
-              </Text>
+              <Image
+                source={{ uri: 'widget_icon_plus_dark' }}
+                contentScale="fit"
+                modifiers={[width(16), height(16)]}
+              />
             </Box>
           </Box>
 
@@ -136,7 +134,7 @@ function QuickLogCompactWidgetView(
               contentAlignment="center"
               modifiers={[
                 width(64),
-                height(38),
+                height(40),
                 cornerRadius(13),
                 openURL('pitaka-ai://quick'),
               ]}
@@ -146,13 +144,11 @@ function QuickLogCompactWidgetView(
                 contentScale="fillBounds"
                 modifiers={[fillMaxSize(), cornerRadius(13)]}
               />
-              <Text
-                color="#f6f7f2"
-                maxLines={1}
-                style={{ fontSize: 15, fontWeight: '700' }}
-              >
-                ✦
-              </Text>
+              <Image
+                source={{ uri: 'widget_icon_sparkle' }}
+                contentScale="fit"
+                modifiers={[width(16), height(16)]}
+              />
             </Box>
           </Box>
         </Box>

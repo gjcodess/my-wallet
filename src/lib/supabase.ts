@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 
 export const supabaseUrl =
   process.env.EXPO_PUBLIC_SUPABASE_URL || "https://tpgwjpeqgoqveusjkmpw.supabase.co";
-const supabaseKey =
+export const supabaseKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
   "sb_publishable_SMCpwgaWmMiAO7Zy9fS_Dg_KZnyCeLD";

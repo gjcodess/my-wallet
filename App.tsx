@@ -82,6 +82,10 @@ import {
   consumeQuickAiDirtyFlag,
 } from "./src/lib/sqlite";
 import {
+  applyPendingQuickAiTransactions,
+  consumePendingQuickAiTransactions,
+} from "./src/lib/quickAiBridge";
+import {
   buildBackupPayload,
   exportBackupJsonFile,
   pickAndParseBackupFile,
@@ -573,10 +577,19 @@ export default function App() {
     loadLocalState()
       .then(async (state) => {
         const localSchedules = await loadSchedules().catch(() => []);
+        await consumeQuickAiDirtyFlag().catch(() => false);
+        const pendingQuickAi = await consumePendingQuickAiTransactions();
+        const merged = applyPendingQuickAiTransactions(
+          state.wallets,
+          state.activities,
+          pendingQuickAi
+        );
         if (!mounted) return;
         setSchedules(localSchedules);
-        setWallets(state.wallets);
-        setActivityItems(state.activities);
+        walletsRef.current = merged.wallets;
+        activitiesRef.current = merged.activities;
+        setWallets(merged.wallets);
+        setActivityItems(merged.activities);
         setLeatherFinish(resolveLeatherFinish(state.leatherFinish).id);
         setHidden(state.hidden);
         setProfile(state.profile);
@@ -593,9 +606,16 @@ export default function App() {
         if (state.appLockPin) {
           setIsLocked(true);
         }
+        if (merged.added.length > 0) {
+          setToast(
+            merged.added.length === 1
+              ? `Saved "${merged.added[0].title}" from Quick AI`
+              : `Saved ${merged.added.length} transactions from Quick AI`
+          );
+        }
         skipInitialPersistRef.current = {
-          wallets: true,
-          activities: true,
+          wallets: merged.added.length === 0,
+          activities: merged.added.length === 0,
           dark: true,
           hidden: true,
         };
@@ -653,24 +673,32 @@ export default function App() {
     };
   }, []);
 
-  // 2b. Reload SQLite if widget Quick AI overlay added transactions while backgrounded
+  // 2b. Drain lock-free Quick AI queue whenever app comes to foreground
   useEffect(() => {
     if (!dbReady) return;
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState !== "active") return;
+    const drain = () => {
       void (async () => {
-        try {
-          const dirty = await consumeQuickAiDirtyFlag();
-          if (!dirty) return;
-          const fresh = await loadLocalState();
-          skipInitialPersistRef.current.wallets = true;
-          skipInitialPersistRef.current.activities = true;
-          setWallets(fresh.wallets);
-          setActivityItems(fresh.activities);
-        } catch {
-          // Ignore transient foreground read error
-        }
+        const pending = await consumePendingQuickAiTransactions();
+        if (!pending.length) return;
+        const merged = applyPendingQuickAiTransactions(
+          walletsRef.current,
+          activitiesRef.current,
+          pending
+        );
+        if (!merged.added.length) return;
+        walletsRef.current = merged.wallets;
+        activitiesRef.current = merged.activities;
+        setWallets(merged.wallets);
+        setActivityItems(merged.activities);
+        setToast(
+          merged.added.length === 1
+            ? `Saved "${merged.added[0].title}" from Quick AI`
+            : `Saved ${merged.added.length} transactions from Quick AI`
+        );
       })();
+    };
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") drain();
     });
     return () => {
       sub.remove();
@@ -720,7 +748,7 @@ export default function App() {
     if (dbReady) saveSettingToSQLite("leather_finish", leatherFinish).catch(() => {});
   }, [leatherFinish, dbReady]);
 
-  // Keep Android home screen widgets in sync with balances, pulse, and privacy state
+  // Keep Android home screen widgets and Quick AI snapshot in sync
   useEffect(() => {
     if (!dbReady) return;
     syncHomeWidgets({
@@ -729,6 +757,7 @@ export default function App() {
       monthlyBudget,
       hidden,
       isLocked,
+      hasAppLockPin: Boolean(appLockPin),
       leather: theme.leather,
     });
   }, [
@@ -738,6 +767,7 @@ export default function App() {
     monthlyBudget,
     hidden,
     isLocked,
+    appLockPin,
     theme.leather,
   ]);
 

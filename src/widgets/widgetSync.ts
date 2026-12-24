@@ -8,6 +8,7 @@ import {
   type Wallet,
 } from '../types/wallet';
 import type { ThemeColors } from '../components/SharedUI';
+import { syncQuickAiSnapshot } from '../lib/quickAiBridge';
 
 const PRESET_ASSET_KEYS = new Set([
   'bdo',
@@ -58,6 +59,7 @@ type WidgetSyncInput = {
   monthlyBudget: number | null;
   hidden: boolean;
   isLocked: boolean;
+  hasAppLockPin?: boolean;
   leather: ThemeColors['leather'];
 };
 
@@ -117,6 +119,7 @@ export function syncHomeWidgets({
   monthlyBudget,
   hidden,
   isLocked,
+  hasAppLockPin = isLocked,
   leather,
 }: WidgetSyncInput): void {
   const widgets = getNativeWidgets();
@@ -188,7 +191,7 @@ export function syncHomeWidgets({
       ? isOver
         ? `Over by ${money(Math.abs(remaining))}`
         : `${money(remaining)} left`
-      : 'Tap to set ›';
+      : 'Tap to set';
 
   const budgetBarColor = !hasBudget
     ? '#6ee7b7'
@@ -218,7 +221,7 @@ export function syncHomeWidgets({
         ? isOver
           ? 'Over'
           : `${Math.round((spent / monthlyBudget) * 100)}%`
-        : 'Set ›';
+        : 'Set';
 
     widgets.quickLog.updateSnapshot({
       balanceText: mask ? '₱ ••••••' : money(total),
@@ -312,6 +315,18 @@ export function syncHomeWidgets({
       c0: toSlot(frontCards[0]),
       c1: toSlot(frontCards[1]),
       c2: toSlot(frontCards[2]),
+    });
+
+    // Keep QuickAiOverlayActivity snapshot synced lock-free (zero SQLite contention).
+    syncQuickAiSnapshot({
+      wallets,
+      monthlyBudget,
+      hidden,
+      hasAppLockPin,
+      leatherId,
+      monthEarned: earned,
+      monthSpent: spent,
+      todaySpent,
     });
   } catch {
     // Ignore transient widget host errors when app is backgrounded.

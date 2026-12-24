@@ -4,9 +4,16 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.database.sqlite.SQLiteDatabase
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -40,7 +47,6 @@ import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.NumberFormat
@@ -95,7 +101,13 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private val executor = Executors.newSingleThreadExecutor()
   private val mainHandler = Handler(Looper.getMainLooper())
 
+  private var baseWallets: List<WalletRow> = emptyList()
   private var wallets: List<WalletRow> = emptyList()
+  private var baseMonthKey: String = ""
+  private var baseDayKey: String = ""
+  private var baseMonthEarned: Double = 0.0
+  private var baseMonthSpent: Double = 0.0
+  private var baseTodaySpent: Double = 0.0
   private var drafts: MutableList<DraftTx> = mutableListOf()
   private var theme: LeatherTheme = LEATHER_THEMES["navy"]!!
   private var supabaseUrl: String = DEFAULT_SUPABASE_URL
@@ -117,10 +129,12 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private lateinit var promptInput: EditText
   private lateinit var errorText: TextView
   private lateinit var parseBtn: FrameLayout
+  private lateinit var parseIcon: ImageView
   private lateinit var parseLabel: TextView
   private lateinit var parseSpinner: ProgressBar
   private lateinit var previewList: LinearLayout
   private lateinit var saveBtn: FrameLayout
+  private lateinit var saveIcon: ImageView
   private lateinit var saveLabel: TextView
   private lateinit var savedSubtitle: TextView
 
@@ -193,70 +207,51 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   }
 
   private fun loadLocalConfigAndWallets() {
-    val prefs = getSharedPreferences(WIDGET_PREFS_NAME, Context.MODE_PRIVATE)
-    val dbFile = File(filesDir, "SQLite/my_wallet_v2.db")
-    if (!dbFile.exists()) return
+    val widgetPrefs = getSharedPreferences(WIDGET_PREFS_NAME, Context.MODE_PRIVATE)
+    val quickPrefs = getSharedPreferences(QUICK_AI_PREFS_NAME, Context.MODE_PRIVATE)
 
-    var db: SQLiteDatabase? = null
-    try {
-      db = SQLiteDatabase.openDatabase(
-        dbFile.absolutePath,
-        null,
-        SQLiteDatabase.OPEN_READONLY
-      )
-      // Read settings
-      db.rawQuery("SELECT key, value FROM kv_settings", null).use { c ->
-        while (c.moveToNext()) {
-          val k = c.getString(0) ?: continue
-          val v = c.getString(1) ?: ""
-          when (k) {
-            "leather_finish" -> theme = LEATHER_THEMES[v] ?: theme
-            "hide_balances" -> hideBalances = v == "true"
-            "monthly_budget" -> monthlyBudget = v.toDoubleOrNull()?.takeIf { it > 0 }
-            "app_lock_pin" -> hasAppLockPin = v.isNotBlank()
-          }
+    // Read base snapshot written by JS (zero SQLite access = zero WAL lock conflict with expo-sqlite)
+    val snapRaw = quickPrefs.getString(KEY_SNAPSHOT, null)
+    val loadedBase = mutableListOf<WalletRow>()
+    if (!snapRaw.isNullOrBlank()) {
+      runCatching {
+        val snap = JSONObject(snapRaw)
+        snap.optString("leatherId", "").takeIf { LEATHER_THEMES.containsKey(it) }?.let {
+          theme = LEATHER_THEMES[it]!!
         }
-      }
-      // Read visible wallets in exact user sort order
-      val loaded = mutableListOf<WalletRow>()
-      db.rawQuery(
-        "SELECT id, local_id, name, type, balance, logo_key, tone, is_hidden FROM wallets ORDER BY sort_order ASC, id ASC",
-        null
-      ).use { c ->
-        while (c.moveToNext()) {
-          val hidden = if (c.isNull(7)) false else c.getInt(7) == 1
-          if (hidden) continue
-          loaded.add(
+        hideBalances = snap.optBoolean("hideBalances", false)
+        hasAppLockPin = snap.optBoolean("hasAppLockPin", false)
+        monthlyBudget = if (snap.isNull("monthlyBudget")) null else snap.optDouble("monthlyBudget").takeIf { it > 0 }
+        baseMonthKey = snap.optString("monthKey", "")
+        baseDayKey = snap.optString("dayKey", "")
+        baseMonthEarned = snap.optDouble("monthEarned", 0.0)
+        baseMonthSpent = snap.optDouble("monthSpent", 0.0)
+        baseTodaySpent = snap.optDouble("todaySpent", 0.0)
+        snap.optString("supabaseUrl", "").takeIf { it.isNotBlank() }?.let { supabaseUrl = it }
+        snap.optString("supabaseKey", "").takeIf { it.isNotBlank() }?.let { supabaseKey = it }
+
+        val arr = snap.optJSONArray("wallets") ?: JSONArray()
+        for (i in 0 until arr.length()) {
+          val o = arr.optJSONObject(i) ?: continue
+          if (o.optBoolean("isHidden", false)) continue
+          loadedBase.add(
             WalletRow(
-              id = c.getLong(0),
-              localId = c.getString(1) ?: "",
-              name = c.getString(2) ?: "Wallet",
-              type = c.getString(3) ?: "Bank",
-              balance = c.getDouble(4),
-              logoKey = c.getString(5) ?: "",
-              tone = c.getString(6) ?: "blue",
+              id = o.optLong("id"),
+              localId = o.optString("localId", ""),
+              name = o.optString("name", "Wallet"),
+              type = o.optString("type", "Bank"),
+              balance = o.optDouble("balance", 0.0),
+              logoKey = o.optString("logoKey", ""),
+              tone = o.optString("tone", "blue"),
               isHidden = false
             )
           )
         }
       }
-      wallets = loaded
-    } catch (_: Throwable) {
-      // Fallback to empty wallets gracefully
-    } finally {
-      runCatching { db?.close() }
     }
 
-    // Read synced Supabase config if present
-    val quickPrefs = getSharedPreferences(QUICK_AI_PREFS_NAME, Context.MODE_PRIVATE)
-    quickPrefs.getString("supabase_url", null)?.takeIf { it.isNotBlank() }?.let { supabaseUrl = it }
-    quickPrefs.getString("supabase_key", null)?.takeIf { it.isNotBlank() }?.let { supabaseKey = it }
-    val savedLeather = quickPrefs.getString("leather_id", null)
-    if (savedLeather != null && LEATHER_THEMES.containsKey(savedLeather)) {
-      theme = LEATHER_THEMES[savedLeather]!!
-    }
-    // Check if widget prefs had a newer theme id via cardBgRes
-    prefs.getString("__expo_widgets_QuickLogWidget_props", null)?.let { jsonStr ->
+    // Fallback to widget prefs theme id if snapshot hasn't been written yet
+    widgetPrefs.getString("__expo_widgets_QuickLogWidget_props", null)?.let { jsonStr ->
       runCatching {
         val obj = JSONObject(jsonStr)
         val res = obj.optString("cardBgRes", "")
@@ -265,6 +260,41 @@ class QuickAiOverlayActivity : AppCompatActivity() {
           LEATHER_THEMES[id]?.let { theme = it }
         }
       }
+    }
+
+    baseWallets = loadedBase
+    val pending = readPendingQueue(quickPrefs)
+    wallets = applyPendingToWallets(baseWallets, pending)
+  }
+
+  private fun readPendingQueue(quickPrefs: android.content.SharedPreferences): JSONArray {
+    val raw = quickPrefs.getString(KEY_PENDING_TXS, "[]") ?: "[]"
+    return runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
+  }
+
+  private fun applyPendingToWallets(base: List<WalletRow>, pending: JSONArray): List<WalletRow> {
+    if (pending.length() == 0) return base
+    val deltaMap = mutableMapOf<Long, Double>()
+    for (i in 0 until pending.length()) {
+      val item = pending.optJSONObject(i) ?: continue
+      val type = item.optString("type", "expense")
+      val amt = abs(item.optDouble("amount", 0.0))
+      if (amt <= 0.0) continue
+      val srcId = item.optLong("walletId", -1L)
+      if (srcId >= 0L) {
+        val signed = if (type == "income") amt else -amt
+        deltaMap[srcId] = (deltaMap[srcId] ?: 0.0) + signed
+      }
+      if (type == "transfer" && !item.isNull("destWalletId")) {
+        val dstId = item.optLong("destWalletId", -1L)
+        if (dstId >= 0L && dstId != srcId) {
+          deltaMap[dstId] = (deltaMap[dstId] ?: 0.0) + amt
+        }
+      }
+    }
+    return base.map { w ->
+      val d = deltaMap[w.id]
+      if (d != null && d != 0.0) w.copy(balance = ((w.balance + d) * 100.0).roundToInt() / 100.0) else w
     }
   }
 
@@ -375,16 +405,9 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       }
       setOnClickListener { dismissOverlay() }
     }
-    closeBtn.addView(TextView(this).apply {
-      text = "×"
-      setTextColor(Color.parseColor("#F0F1EB"))
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-      gravity = Gravity.CENTER
-      layoutParams = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT
-      )
-      setPadding(0, 0, 0, dp(2))
+    closeBtn.addView(ImageView(this).apply {
+      layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.CENTER)
+      setImageDrawable(makeCloseIcon(Color.parseColor("#F0F1EB")))
     })
     header.addView(closeBtn)
     contentColumn.addView(header)
@@ -515,27 +538,19 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
     })
 
-    // Stitched ivory Parse button
+    // Stitched ivory Parse button (exact vector match with Edit / Save)
     parseBtn = FrameLayout(this).apply {
-      layoutParams = LinearLayout.LayoutParams(dp(122), dp(40))
-      clipToOutline = true
+      layoutParams = LinearLayout.LayoutParams(dp(124), dp(42))
+      background = makeStitchedPill(
+        topColor = Color.parseColor("#FAF8F2"),
+        botColor = Color.parseColor("#E8E3D8"),
+        edgeColor = Color.parseColor("#142638"),
+        edgeAlpha = 75,
+        stitchColor = Color.parseColor("#243B50"),
+        stitchAlpha = 118,
+        radiusDp = 13f
+      )
       setOnClickListener { handleParse() }
-    }
-    val pillLightRes = drawableId("widget_pill_light")
-    if (pillLightRes != 0) {
-      parseBtn.addView(ImageView(this).apply {
-        layoutParams = FrameLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.MATCH_PARENT
-        )
-        scaleType = ImageView.ScaleType.FIT_XY
-        setImageResource(pillLightRes)
-      })
-    } else {
-      parseBtn.background = GradientDrawable().apply {
-        cornerRadius = dp(12).toFloat()
-        setColor(Color.parseColor("#F6F4EE"))
-      }
     }
 
     val parseInner = LinearLayout(this).apply {
@@ -548,15 +563,21 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     }
     parseSpinner = ProgressBar(this).apply {
       visibility = View.GONE
-      layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { rightMargin = dp(6) }
+      indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#121A2D"))
+      layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply { rightMargin = dp(6) }
+    }
+    parseIcon = ImageView(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(6) }
+      setImageDrawable(makeSparkleIcon(Color.parseColor("#121A2D")))
     }
     parseLabel = TextView(this).apply {
-      text = "✦  Parse"
+      text = "Parse"
       setTextColor(Color.parseColor("#121A2D"))
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
       typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
     parseInner.addView(parseSpinner)
+    parseInner.addView(parseIcon)
     parseInner.addView(parseLabel)
     parseBtn.addView(parseInner)
     footer.addView(parseBtn)
@@ -600,8 +621,16 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     }
 
     val editBtn = FrameLayout(this).apply {
-      layoutParams = LinearLayout.LayoutParams(dp(96), dp(40)).apply { rightMargin = dp(10) }
-      clipToOutline = true
+      layoutParams = LinearLayout.LayoutParams(dp(110), dp(42)).apply { rightMargin = dp(10) }
+      background = makeStitchedPill(
+        topColor = Color.parseColor(theme.bot),
+        botColor = Color.parseColor(theme.edge),
+        edgeColor = Color.parseColor(theme.thread),
+        edgeAlpha = 145,
+        stitchColor = Color.parseColor(theme.thread),
+        stitchAlpha = 165,
+        radiusDp = 13f
+      )
       setOnClickListener {
         stepPreview.visibility = View.GONE
         stepInput.visibility = View.VISIBLE
@@ -609,59 +638,61 @@ class QuickAiOverlayActivity : AppCompatActivity() {
         showKeyboard(promptInput)
       }
     }
-    val pillDarkRes = drawableId("widget_pill_${theme.id}").takeIf { it != 0 }
-      ?: drawableId("widget_pill_navy")
-    if (pillDarkRes != 0) {
-      editBtn.addView(ImageView(this).apply {
-        layoutParams = FrameLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.MATCH_PARENT
-        )
-        scaleType = ImageView.ScaleType.FIT_XY
-        setImageResource(pillDarkRes)
-      })
-    }
-    editBtn.addView(TextView(this).apply {
-      text = "← Edit"
-      setTextColor(Color.parseColor("#F6F7F2"))
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    val editInner = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER
       layoutParams = FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT
       )
+    }
+    editInner.addView(ImageView(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply { rightMargin = dp(6) }
+      setImageDrawable(makeArrowLeftIcon(Color.parseColor("#F6F7F2")))
     })
+    editInner.addView(TextView(this).apply {
+      text = "Edit"
+      setTextColor(Color.parseColor("#F6F7F2"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+      typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+    })
+    editBtn.addView(editInner)
     footer.addView(editBtn)
 
     saveBtn = FrameLayout(this).apply {
-      layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f)
-      clipToOutline = true
+      layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
+      background = makeStitchedPill(
+        topColor = Color.parseColor("#FAF8F2"),
+        botColor = Color.parseColor("#E8E3D8"),
+        edgeColor = Color.parseColor("#142638"),
+        edgeAlpha = 75,
+        stitchColor = Color.parseColor("#243B50"),
+        stitchAlpha = 118,
+        radiusDp = 13f
+      )
       setOnClickListener { handleSave() }
     }
-    val pillLightRes = drawableId("widget_pill_light")
-    if (pillLightRes != 0) {
-      saveBtn.addView(ImageView(this).apply {
-        layoutParams = FrameLayout.LayoutParams(
-          ViewGroup.LayoutParams.MATCH_PARENT,
-          ViewGroup.LayoutParams.MATCH_PARENT
-        )
-        scaleType = ImageView.ScaleType.FIT_XY
-        setImageResource(pillLightRes)
-      })
+    val saveInner = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+      layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    }
+    saveIcon = ImageView(this).apply {
+      layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply { rightMargin = dp(6) }
+      setImageDrawable(makeCheckIcon(Color.parseColor("#121A2D")))
     }
     saveLabel = TextView(this).apply {
       text = "Save"
       setTextColor(Color.parseColor("#121A2D"))
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
       typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-      gravity = Gravity.CENTER
-      layoutParams = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT
-      )
     }
-    saveBtn.addView(saveLabel)
+    saveInner.addView(saveIcon)
+    saveInner.addView(saveLabel)
+    saveBtn.addView(saveInner)
     footer.addView(saveBtn)
 
     wrap.addView(footer)
@@ -721,9 +752,10 @@ class QuickAiOverlayActivity : AppCompatActivity() {
 
     errorText.visibility = View.GONE
     isParsing = true
+    parseIcon.visibility = View.GONE
     parseSpinner.visibility = View.VISIBLE
     parseLabel.text = "Parsing..."
-    parseBtn.alpha = 0.8f
+    parseBtn.alpha = 0.85f
 
     val walletNames = wallets.map { it.name }
     executor.execute {
@@ -731,7 +763,8 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       mainHandler.post {
         isParsing = false
         parseSpinner.visibility = View.GONE
-        parseLabel.text = "✦  Parse"
+        parseIcon.visibility = View.VISIBLE
+        parseLabel.text = "Parse"
         parseBtn.alpha = 1f
 
         if (result.error != null) {
@@ -871,19 +904,20 @@ class QuickAiOverlayActivity : AppCompatActivity() {
         }
       }
 
-      // Checkbox
-      val check = TextView(this).apply {
-        text = if (d.included) "✓" else ""
-        setTextColor(Color.parseColor("#121A2D"))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
+      // Checkbox with crisp vector checkmark
+      val check = FrameLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(10) }
         background = GradientDrawable().apply {
           cornerRadius = dp(6).toFloat()
           setColor(Color.parseColor(if (d.included) "#F6F4EE" else "#20FFFFFF"))
           setStroke(dp(1), Color.parseColor(if (d.included) "#F6F4EE" else "#60FFFFFF"))
         }
+      }
+      if (d.included) {
+        check.addView(ImageView(this).apply {
+          layoutParams = FrameLayout.LayoutParams(dp(12), dp(12), Gravity.CENTER)
+          setImageDrawable(makeCheckIcon(Color.parseColor("#121A2D")))
+        })
       }
       row.addView(check)
 
@@ -938,6 +972,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       activeCount == 1 -> "Save"
       else -> "Save $activeCount"
     }
+    saveIcon.visibility = if (activeCount > 0) View.VISIBLE else View.GONE
     saveBtn.isEnabled = activeCount > 0
     saveBtn.alpha = if (activeCount > 0) 1f else 0.55f
   }
@@ -952,7 +987,7 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     saveLabel.text = "Saving..."
 
     executor.execute {
-      val savedCount = saveDraftsToSqliteAndRefreshWidgets(toSave)
+      val savedCount = saveDraftsToQueueAndRefreshWidgets(toSave)
       mainHandler.post {
         isSaving = false
         if (savedCount <= 0) {
@@ -976,153 +1011,85 @@ class QuickAiOverlayActivity : AppCompatActivity() {
     }
   }
 
-  private fun saveDraftsToSqliteAndRefreshWidgets(items: List<DraftTx>): Int {
-    val dbFile = File(filesDir, "SQLite/my_wallet_v2.db")
-    if (!dbFile.exists()) return 0
-
-    var db: SQLiteDatabase? = null
+  private fun saveDraftsToQueueAndRefreshWidgets(items: List<DraftTx>): Int {
+    val quickPrefs = getSharedPreferences(QUICK_AI_PREFS_NAME, Context.MODE_PRIVATE)
     var saved = 0
+    val queue: JSONArray
     try {
-      db = SQLiteDatabase.openDatabase(
-        dbFile.absolutePath,
-        null,
-        SQLiteDatabase.OPEN_READWRITE
-      )
-      db.enableWriteAheadLogging()
-      db.beginTransaction()
-
+      queue = readPendingQueue(quickPrefs)
       val nowIso = toUtcIso(Date())
       val stamp = System.currentTimeMillis()
-      var maxId = 0L
-      db.rawQuery("SELECT COALESCE(MAX(id), 0) FROM activities", null).use { c ->
-        if (c.moveToFirst()) maxId = c.getLong(0)
-      }
-      val baseId = max(stamp, maxId + 1)
-
-      val deltaMap = mutableMapOf<Long, Double>()
-      val walletMap = wallets.associateBy { it.id }
+      val walletMap = baseWallets.associateBy { it.id }
 
       items.forEachIndexed { idx, d ->
         val src = walletMap[d.walletId] ?: return@forEachIndexed
         val dst = if (d.type == "transfer") walletMap[d.destWalletId] else null
         if (d.type == "transfer" && (dst == null || dst.id == src.id)) return@forEachIndexed
 
-        val parsedDate = parseIsoToDate(d.occurredAtIso) ?: Date()
-        val labelDate = formatActivityDateLabel(parsedDate)
-        val signedAmount = if (d.type == "income") abs(d.amount) else -abs(d.amount)
-        val kind = if (d.type == "transfer") "Transfer" else d.category
-
-        deltaMap[src.id] = (deltaMap[src.id] ?: 0.0) + signedAmount
-        if (dst != null) {
-          deltaMap[dst.id] = (deltaMap[dst.id] ?: 0.0) + abs(d.amount)
+        val obj = JSONObject().apply {
+          put("localId", "tx-ai-$stamp-$idx")
+          put("type", d.type)
+          put("title", d.title)
+          put("amount", abs(d.amount))
+          put("category", if (d.type == "transfer") "Transfer" else d.category)
+          put("icon", if (d.type == "transfer") "swap" else d.icon)
+          put("walletId", src.id)
+          put("walletLocalId", src.localId)
+          if (dst != null) {
+            put("destWalletId", dst.id)
+            put("destWalletLocalId", dst.localId)
+          } else {
+            put("destWalletId", JSONObject.NULL)
+            put("destWalletLocalId", "")
+          }
+          put("occurredAt", d.occurredAtIso)
+          put("createdAt", nowIso)
         }
-
-        db.execSQL(
-          """
-          INSERT INTO activities
-            (id, local_id, wallet_local_id, dest_wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at, synced)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 0)
-          """.trimIndent(),
-          arrayOf(
-            baseId + idx,
-            "tx-ai-$stamp-$idx",
-            src.localId,
-            dst?.localId ?: "",
-            d.title,
-            src.name,
-            labelDate,
-            signedAmount,
-            d.icon,
-            kind,
-            d.occurredAtIso,
-            nowIso
-          )
-        )
+        queue.put(obj)
         saved++
       }
 
-      deltaMap.forEach { (wid, delta) ->
-        db.execSQL(
-          "UPDATE wallets SET balance = ROUND(balance + ?, 2), updated_at = ?, synced = 0 WHERE id = ?",
-          arrayOf(delta, nowIso, wid)
-        )
-      }
+      if (saved <= 0) return 0
+      val committed = quickPrefs.edit().putString(KEY_PENDING_TXS, queue.toString()).commit()
+      if (!committed) return 0
 
-      if (saved > 0) {
-        db.execSQL(
-          "INSERT OR REPLACE INTO kv_settings (key, value) VALUES ('quick_ai_dirty', '1')"
-        )
-      }
-
-      db.setTransactionSuccessful()
-      db.endTransaction()
-
-      // Immediately refresh all home screen widgets from updated SQLite state
-      if (saved > 0) {
-        refreshAllWidgetSnapshots(db)
-      }
+      // Immediately refresh all home screen widgets from base snapshot + full pending queue
+      wallets = applyPendingToWallets(baseWallets, queue)
+      refreshAllWidgetSnapshots(wallets, queue)
     } catch (_: Throwable) {
-      runCatching {
-        if (db?.inTransaction() == true) db.endTransaction()
-      }
       return 0
-    } finally {
-      runCatching { db?.close() }
     }
     return saved
   }
 
-  private fun refreshAllWidgetSnapshots(db: SQLiteDatabase) {
-    val updatedWallets = mutableListOf<WalletRow>()
-    db.rawQuery(
-      "SELECT id, local_id, name, type, balance, logo_key, tone, is_hidden FROM wallets ORDER BY sort_order ASC, id ASC",
-      null
-    ).use { c ->
-      while (c.moveToNext()) {
-        val hidden = if (c.isNull(7)) false else c.getInt(7) == 1
-        if (hidden) continue
-        updatedWallets.add(
-          WalletRow(
-            id = c.getLong(0),
-            localId = c.getString(1) ?: "",
-            name = c.getString(2) ?: "Wallet",
-            type = c.getString(3) ?: "Bank",
-            balance = c.getDouble(4),
-            logoKey = c.getString(5) ?: "",
-            tone = c.getString(6) ?: "blue",
-            isHidden = false
-          )
-        )
-      }
-    }
-
+  private fun refreshAllWidgetSnapshots(updatedWallets: List<WalletRow>, pendingQueue: JSONArray) {
     val now = Calendar.getInstance()
     val curYear = now.get(Calendar.YEAR)
     val curMonth = now.get(Calendar.MONTH)
     val curDay = now.get(Calendar.DAY_OF_MONTH)
+    val curMonthKey = SimpleDateFormat("yyyy-MM", Locale.US).format(now.time)
+    val curDayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now.time)
     val monthLabel = SimpleDateFormat("MMMM", Locale.US).format(now.time)
     val shortMonthLabel = SimpleDateFormat("MMM", Locale.US).format(now.time)
 
-    var earned = 0.0
-    var spent = 0.0
-    var todaySpent = 0.0
-    db.rawQuery(
-      "SELECT amount, kind, dest_wallet_local_id, occurred_at FROM activities",
-      null
-    ).use { c ->
-      while (c.moveToNext()) {
-        val kind = c.getString(1) ?: ""
-        val destLocal = c.getString(2) ?: ""
-        if (kind == "Transfer" || kind == "Adjustment" || destLocal.isNotBlank()) continue
-        val amt = c.getDouble(0)
-        val dt = parseIsoToDate(c.getString(3) ?: "") ?: continue
-        val cal = Calendar.getInstance().apply { time = dt }
-        if (cal.get(Calendar.YEAR) == curYear && cal.get(Calendar.MONTH) == curMonth) {
-          if (amt > 0) earned += amt
-          else {
-            spent += abs(amt)
-            if (cal.get(Calendar.DAY_OF_MONTH) == curDay) todaySpent += abs(amt)
-          }
+    var earned = if (baseMonthKey == curMonthKey) baseMonthEarned else 0.0
+    var spent = if (baseMonthKey == curMonthKey) baseMonthSpent else 0.0
+    var todaySpent = if (baseDayKey == curDayKey) baseTodaySpent else 0.0
+
+    for (i in 0 until pendingQueue.length()) {
+      val item = pendingQueue.optJSONObject(i) ?: continue
+      val type = item.optString("type", "expense")
+      if (type == "transfer") continue
+      val amt = abs(item.optDouble("amount", 0.0))
+      if (amt <= 0.0) continue
+      val dt = parseIsoToDate(item.optString("occurredAt", "")) ?: now.time
+      val cal = Calendar.getInstance().apply { time = dt }
+      if (cal.get(Calendar.YEAR) == curYear && cal.get(Calendar.MONTH) == curMonth) {
+        if (type == "income") {
+          earned += amt
+        } else {
+          spent += amt
+          if (cal.get(Calendar.DAY_OF_MONTH) == curDay) todaySpent += amt
         }
       }
     }
@@ -1165,13 +1132,13 @@ class QuickAiOverlayActivity : AppCompatActivity() {
       mask -> "••••"
       hasBudget && isOver -> "Over by ${formatMoney(abs(remaining))}"
       hasBudget -> "${formatMoney(remaining)} left"
-      else -> "Tap to set ›"
+      else -> "Tap to set"
     }
     val budgetShortDetail = when {
       mask -> "••••"
       hasBudget && isOver -> "Over"
       hasBudget -> "${((spent / monthlyBudget!!) * 100.0).roundToInt()}%"
-      else -> "Set ›"
+      else -> "Set"
     }
 
     updateJson("__expo_widgets_QuickLogWidget_props") {
@@ -1387,6 +1354,168 @@ class QuickAiOverlayActivity : AppCompatActivity() {
   private fun drawableId(name: String): Int =
     resources.getIdentifier(name, "drawable", packageName)
 
+  private fun makeStitchedPill(
+    topColor: Int,
+    botColor: Int,
+    edgeColor: Int,
+    edgeAlpha: Int,
+    stitchColor: Int,
+    stitchAlpha: Int,
+    radiusDp: Float
+  ): Drawable {
+    val r = dpF(radiusDp)
+    val inset = dpF(3.5f)
+    val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = dpF(1f)
+      color = Color.argb(edgeAlpha, Color.red(edgeColor), Color.green(edgeColor), Color.blue(edgeColor))
+    }
+    val stitchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = dpF(1.1f)
+      color = Color.argb(stitchAlpha, Color.red(stitchColor), Color.green(stitchColor), Color.blue(stitchColor))
+      pathEffect = DashPathEffect(floatArrayOf(dpF(4f), dpF(3f)), 0f)
+    }
+    val fillGrad = GradientDrawable(
+      GradientDrawable.Orientation.TOP_BOTTOM,
+      intArrayOf(topColor, botColor)
+    ).apply { cornerRadius = r }
+    return object : Drawable() {
+      override fun draw(canvas: Canvas) {
+        fillGrad.bounds = bounds
+        fillGrad.draw(canvas)
+        val b = RectF(
+          bounds.left + edgePaint.strokeWidth / 2f,
+          bounds.top + edgePaint.strokeWidth / 2f,
+          bounds.right - edgePaint.strokeWidth / 2f,
+          bounds.bottom - edgePaint.strokeWidth / 2f
+        )
+        canvas.drawRoundRect(b, r, r, edgePaint)
+        val s = RectF(bounds.left + inset, bounds.top + inset, bounds.right - inset, bounds.bottom - inset)
+        canvas.drawRoundRect(s, max(0f, r - inset), max(0f, r - inset), stitchPaint)
+      }
+      override fun setAlpha(alpha: Int) {}
+      override fun setColorFilter(colorFilter: ColorFilter?) {}
+      @Deprecated("Deprecated in Java")
+      override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+  }
+
+  private fun makeArrowLeftIcon(color: Int): Drawable {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = dpF(1.9f)
+      strokeCap = Paint.Cap.ROUND
+      strokeJoin = Paint.Join.ROUND
+      this.color = color
+    }
+    return object : Drawable() {
+      override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        val path = Path().apply {
+          moveTo(w * 0.78f, h * 0.50f)
+          lineTo(w * 0.22f, h * 0.50f)
+          moveTo(w * 0.46f, h * 0.26f)
+          lineTo(w * 0.22f, h * 0.50f)
+          lineTo(w * 0.46f, h * 0.74f)
+        }
+        canvas.drawPath(path, p)
+      }
+      override fun setAlpha(alpha: Int) { p.alpha = alpha }
+      override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter }
+      @Deprecated("Deprecated in Java")
+      override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+  }
+
+  private fun makeCheckIcon(color: Int): Drawable {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = dpF(2.1f)
+      strokeCap = Paint.Cap.ROUND
+      strokeJoin = Paint.Join.ROUND
+      this.color = color
+    }
+    return object : Drawable() {
+      override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        val path = Path().apply {
+          moveTo(w * 0.18f, h * 0.52f)
+          lineTo(w * 0.41f, h * 0.75f)
+          lineTo(w * 0.82f, h * 0.27f)
+        }
+        canvas.drawPath(path, p)
+      }
+      override fun setAlpha(alpha: Int) { p.alpha = alpha }
+      override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter }
+      @Deprecated("Deprecated in Java")
+      override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+  }
+
+  private fun makeSparkleIcon(color: Int): Drawable {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.FILL
+      this.color = color
+    }
+    return object : Drawable() {
+      override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        val cx = w / 2f
+        val cy = h / 2f
+        val r = minOf(w, h) * 0.46f
+        val inner = r * 0.34f
+        val path = Path().apply {
+          moveTo(cx, cy - r)
+          lineTo(cx + inner, cy - inner)
+          lineTo(cx + r, cy)
+          lineTo(cx + inner, cy + inner)
+          lineTo(cx, cy + r)
+          lineTo(cx - inner, cy + inner)
+          lineTo(cx - r, cy)
+          lineTo(cx - inner, cy - inner)
+          close()
+        }
+        canvas.drawPath(path, p)
+      }
+      override fun setAlpha(alpha: Int) { p.alpha = alpha }
+      override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter }
+      @Deprecated("Deprecated in Java")
+      override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+  }
+
+  private fun makeCloseIcon(color: Int): Drawable {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = dpF(1.9f)
+      strokeCap = Paint.Cap.ROUND
+      this.color = color
+    }
+    return object : Drawable() {
+      override fun draw(canvas: Canvas) {
+        val w = bounds.width().toFloat()
+        val h = bounds.height().toFloat()
+        canvas.drawLine(w * 0.22f, h * 0.22f, w * 0.78f, h * 0.78f, p)
+        canvas.drawLine(w * 0.78f, h * 0.22f, w * 0.22f, h * 0.78f, p)
+      }
+      override fun setAlpha(alpha: Int) { p.alpha = alpha }
+      override fun setColorFilter(colorFilter: ColorFilter?) { p.colorFilter = colorFilter }
+      @Deprecated("Deprecated in Java")
+      override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+    }
+  }
+
+  private fun dpF(value: Float): Float =
+    TypedValue.applyDimension(
+      TypedValue.COMPLEX_UNIT_DIP,
+      value,
+      resources.displayMetrics
+    )
+
   private fun dp(value: Int): Int =
     TypedValue.applyDimension(
       TypedValue.COMPLEX_UNIT_DIP,
@@ -1396,7 +1525,9 @@ class QuickAiOverlayActivity : AppCompatActivity() {
 
   companion object {
     private const val WIDGET_PREFS_NAME = "expo.modules.widgets"
-    private const val QUICK_AI_PREFS_NAME = "pitaka_quick_ai_prefs"
+    private const val QUICK_AI_PREFS_NAME = QuickAiBridgeModule.PREFS_NAME
+    private const val KEY_SNAPSHOT = QuickAiBridgeModule.KEY_SNAPSHOT
+    private const val KEY_PENDING_TXS = QuickAiBridgeModule.KEY_PENDING_TXS
     private const val DEFAULT_SUPABASE_URL = "https://tpgwjpeqgoqveusjkmpw.supabase.co"
     private const val DEFAULT_SUPABASE_KEY = "sb_publishable_SMCpwgaWmMiAO7Zy9fS_Dg_KZnyCeLD"
 
