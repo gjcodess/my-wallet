@@ -39,8 +39,6 @@ import {
   ActivityItem,
   getActivityDate,
   getWalletLocalId,
-  initialActivities,
-  initialWallets,
   isActivityIncludedWithWallets,
   isAdjustmentActivity,
   isTransferActivity,
@@ -165,15 +163,14 @@ export default function App() {
     settings: false,
   });
   const [transactionCategory, setTransactionCategory] = useState<{ category: string } | null>(null);
-  const [wallets, setWallets] = useState<Wallet[]>(initialWallets);
-  const [activityItems, setActivityItems] =
-    useState<ActivityItem[]>(initialActivities);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [activityItems, setActivityItems] = useState<ActivityItem[]>([]);
   const [hidden, setHidden] = useState(false);
   const dark = false;
   const [leatherFinish, setLeatherFinish] = useState<LeatherFinishId>("black");
   const [profile, setProfile] = useState<UserProfile>({
-    fullName: "Justin Santos",
-    initials: "JS",
+    fullName: "My Wallet",
+    initials: "MW",
   });
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [sheetWalletId, setSheetWalletId] = useState<number | null>(null);
@@ -907,6 +904,10 @@ export default function App() {
   );
 
   const handleOpenAi = useCallback(async () => {
+    if (walletsRef.current.length === 0) {
+      setToast("Add a wallet first");
+      return;
+    }
     const online = await checkAiConnection();
     if (online) {
       setAiOfflineOpen(false);

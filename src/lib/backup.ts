@@ -175,7 +175,7 @@ export async function pickAndParseBackupFile(): Promise<PickBackupOutcome> {
     const fullName =
       rawProfile && typeof rawProfile.fullName === "string" && rawProfile.fullName.trim()
         ? rawProfile.fullName.trim()
-        : "Justin Santos";
+        : "My Wallet";
     const parts = fullName.split(/\s+/);
     const initials =
       rawProfile && typeof rawProfile.initials === "string" && rawProfile.initials.trim()

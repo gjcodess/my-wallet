@@ -13,8 +13,6 @@ import type { PitakaBackupPayload } from "./backup";
 import { AccentPaletteId, isAccentPaletteId } from "../components/SharedUI";
 import {
   ActivityItem,
-  initialActivities,
-  initialWallets,
   Tone,
   UserProfile,
   Wallet,
@@ -111,60 +109,11 @@ export async function getDb(): Promise<SQLite.SQLiteDatabase> {
     // Column already exists on fresh DBs
   }
 
-  const countRow = await dbInstance.getFirstAsync<{ count: number }>(
-    "SELECT COUNT(*) as count FROM wallets"
-  );
   const seededRow = await dbInstance.getFirstAsync<{ value: string }>(
     "SELECT value FROM kv_settings WHERE key = 'seeded'"
   );
-  if ((!countRow || countRow.count === 0) && !seededRow) {
-    const now = new Date().toISOString();
-    for (let i = 0; i < initialWallets.length; i++) {
-      const w = initialWallets[i];
-      await dbInstance.runAsync(
-        `INSERT OR IGNORE INTO wallets (id, local_id, name, type, balance, mark, tone, account, logo_key, sort_order, updated_at, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-        [
-          w.id,
-          w.localId || `wallet-${w.id}`,
-          w.name,
-          w.type,
-          w.balance,
-          w.mark,
-          w.tone,
-          w.account,
-          w.logoKey || "",
-          i,
-          now,
-        ]
-      );
-    }
-    for (let i = 0; i < initialActivities.length; i++) {
-      const a = initialActivities[i];
-      await dbInstance.runAsync(
-        `INSERT OR IGNORE INTO activities (id, local_id, wallet_local_id, dest_wallet_local_id, title, wallet, date, amount, icon, kind, attachments, occurred_at, updated_at, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-        [
-          a.id,
-          a.localId || `tx-${a.id}`,
-          a.walletLocalId || "",
-          a.destWalletLocalId || "",
-          a.title,
-          a.wallet,
-          a.date,
-          a.amount,
-          a.icon,
-          a.kind,
-          JSON.stringify(a.attachments ?? []),
-          now,
-          now,
-        ]
-      );
-    }
-    await dbInstance.runAsync(
-      "INSERT OR REPLACE INTO kv_settings (key, value) VALUES ('seeded', '1')"
-    );
-  } else if (countRow && countRow.count > 0 && !seededRow) {
+  if (!seededRow) {
+    // Fresh installs start empty (0 wallets, 0 transactions); pre-built categories load from code defaults.
     await dbInstance.runAsync(
       "INSERT OR REPLACE INTO kv_settings (key, value) VALUES ('seeded', '1')"
     );
@@ -273,8 +222,6 @@ export async function loadLocalState(): Promise<{
     synced: r.synced === 1,
   }));
 
-  const isSeeded = settingsMap.get("seeded") === "1";
-
   const rawBudget = Number(settingsMap.get("monthly_budget") || "");
   const monthlyBudget =
     Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : null;
@@ -295,15 +242,15 @@ export async function loadLocalState(): Promise<{
   }
 
   return {
-    wallets: wallets.length || isSeeded ? wallets : initialWallets,
-    activities: activities.length || isSeeded ? activities : initialActivities,
+    wallets,
+    activities,
     dark: settingsMap.get("dark_mode") !== "false",
     hidden: settingsMap.get("hide_balances") === "true",
     accentColor,
     leatherFinish: settingsMap.get("leather_finish") ?? null,
     profile: {
-      fullName: settingsMap.get("full_name") || "Justin Santos",
-      initials: settingsMap.get("initials") || "JS",
+      fullName: settingsMap.get("full_name") || "My Wallet",
+      initials: settingsMap.get("initials") || "MW",
     },
     appLockPin: settingsMap.get("app_lock_pin") || null,
     biometricsEnabled: settingsMap.get("app_lock_biometrics") === "true",

@@ -1276,23 +1276,63 @@ export const HomeScreen = React.memo(function HomeScreen({
                       theme={theme}
                     />
                     <View style={styles.txList}>
-                      {recentActivities.map((item, idx) => (
-                        <StaggerReveal
-                          key={item.id}
-                          active={entranceActive}
-                          replayKey={entranceReplayKey}
-                          index={4.7 + idx * 0.45}
-                          offsetY={10}
-                          duration={240}
+                      {recentActivities.length === 0 ? (
+                        <View
+                          style={[
+                            styles.emptyState,
+                            {
+                              overflow: "hidden",
+                              backgroundColor: theme.card,
+                              borderColor: hexToRgba(theme.leather.accent, 0.22),
+                              paddingVertical: 22,
+                            },
+                            cardShadow(theme.dark),
+                          ]}
                         >
-                          <TxRow
-                            item={item}
-                            hidden={hidden}
-                            onPress={onTransaction ? () => onTransaction(item) : undefined}
-                            theme={theme}
-                          />
-                        </StaggerReveal>
-                      ))}
+                          <LightLeatherSurface theme={theme} radius={20} />
+                          <View
+                            style={[
+                              styles.emptyStateIcon,
+                              {
+                                backgroundColor: hexToRgba(
+                                  theme.leather.accent,
+                                  theme.dark ? 0.2 : 0.1
+                                ),
+                                borderWidth: 1,
+                                borderColor: hexToRgba(theme.leather.accent, 0.22),
+                              },
+                            ]}
+                          >
+                            <Icon name="activity" size={20} color={theme.leather.accent} />
+                          </View>
+                          <Text style={[styles.emptyStateTitle, { color: theme.ink }]}>
+                            No transactions yet
+                          </Text>
+                          <Text style={[styles.emptyStateSub, { color: theme.muted }]}>
+                            {wallets.length === 0
+                              ? "Add a wallet first, then log your expenses or income."
+                              : "Tap + or AI to record your first transaction."}
+                          </Text>
+                        </View>
+                      ) : (
+                        recentActivities.map((item, idx) => (
+                          <StaggerReveal
+                            key={item.id}
+                            active={entranceActive}
+                            replayKey={entranceReplayKey}
+                            index={4.7 + idx * 0.45}
+                            offsetY={10}
+                            duration={240}
+                          >
+                            <TxRow
+                              item={item}
+                              hidden={hidden}
+                              onPress={onTransaction ? () => onTransaction(item) : undefined}
+                              theme={theme}
+                            />
+                          </StaggerReveal>
+                        ))
+                      )}
                     </View>
                   </View>
                 </StaggerReveal>
@@ -3054,10 +3094,12 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                 <Icon name="activity" size={22} color={theme.leather.accent} />
               </View>
               <Text style={[styles.emptyStateTitle, { color: theme.ink }]}>
-                No matching transactions
+                {activities.length === 0 ? "No transactions yet" : "No matching transactions"}
               </Text>
               <Text style={[styles.emptyStateSub, { color: theme.muted }]}>
-                Try clearing the filter or add a new transaction.
+                {activities.length === 0
+                  ? "Add a wallet and log your first expense or income."
+                  : "Try clearing the filter or add a new transaction."}
               </Text>
             </View>
           )}

@@ -1004,7 +1004,7 @@ export function SheetModal({
   };
 
   const handleSaveProfileName = () => {
-    const trimmed = fullNameInput.trim() || "Justin Santos";
+    const trimmed = fullNameInput.trim() || "My Wallet";
     const parts = trimmed.split(/\s+/);
     const initials =
       parts.length >= 2
