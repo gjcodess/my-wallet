@@ -129,6 +129,89 @@ const PITAKA_HEADER_TITLE_ASSETS = {
   },
 } as const;
 
+type HeroDockAction = {
+  key: string;
+  icon: string;
+  iconSize?: number;
+  accessibilityLabel: string;
+  onPress: () => void;
+};
+
+const HeroActionDock = React.memo(function HeroActionDock({
+  actions,
+  theme,
+}: {
+  actions: HeroDockAction[];
+  theme: ThemeColors;
+}) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  if (actions.length === 0) return null;
+
+  const dockW = size.width;
+  const dockH = size.height;
+  const inset = 3;
+
+  return (
+    <View
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (Math.abs(width - size.width) > 0.5 || Math.abs(height - size.height) > 0.5) {
+          setSize({ width, height });
+        }
+      }}
+      style={[
+        styles.heroDock,
+        {
+          backgroundColor: "rgba(0, 0, 0, 0.28)",
+          borderColor: hexToRgba(theme.leather.thread, 0.28),
+        },
+      ]}
+    >
+      {dockW > 12 && dockH > 12 ? (
+        <Svg
+          pointerEvents="none"
+          width={dockW}
+          height={dockH}
+          style={StyleSheet.absoluteFill}
+        >
+          <Rect
+            x={inset}
+            y={inset}
+            width={Math.max(1, dockW - inset * 2)}
+            height={Math.max(1, dockH - inset * 2)}
+            rx={Math.max(4, (dockH - inset * 2) / 2)}
+            fill="none"
+            stroke={theme.leather.thread}
+            strokeWidth={0.9}
+            strokeDasharray="3.2 2.6"
+            opacity={0.46}
+          />
+        </Svg>
+      ) : null}
+      {actions.map((action, idx) => (
+        <React.Fragment key={action.key}>
+          {idx > 0 ? <View style={styles.heroDockDivider} /> : null}
+          <ScalePressable
+            onPress={action.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel}
+            scaleTo={0.86}
+            pressOpacity={0.62}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+            style={styles.heroDockBtn}
+          >
+            <Icon
+              name={action.icon}
+              size={action.iconSize ?? 16.5}
+              color={theme.heroInk}
+            />
+          </ScalePressable>
+        </React.Fragment>
+      ))}
+    </View>
+  );
+});
+
 function HeroEmbroideredTitle({
   kind,
   height = 44,
@@ -666,34 +749,29 @@ export const HomeScreen = React.memo(function HomeScreen({
                 resizeMode="contain"
               />
             </View>
-            <View style={styles.heroHeaderActions}>
-              <ScalePressable
-                onPress={handleToggleHidden}
-                accessibilityRole="button"
-                accessibilityLabel={hidden ? "Show balances" : "Hide balances"}
-                scaleTo={0.91}
-                style={[styles.heroIconBtn, heroControlStyle(theme)]}
-              >
-                <Icon name={hidden ? "eye-off" : "eye"} size={17} color={theme.heroInk} />
-              </ScalePressable>
-              <ScalePressable
-                onPress={handleOpenSearch}
-                accessibilityLabel="Search"
-                scaleTo={0.91}
-                style={[styles.heroIconBtn, heroControlStyle(theme)]}
-              >
-                <Icon name="search" size={17} color={theme.heroInk} />
-              </ScalePressable>
-              <ScalePressable
-                onPress={onSettings}
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                scaleTo={0.91}
-                style={[styles.heroIconBtn, heroControlStyle(theme)]}
-              >
-                <Icon name="settings" size={17} color={theme.heroInk} />
-              </ScalePressable>
-            </View>
+            <HeroActionDock
+              theme={theme}
+              actions={[
+                {
+                  key: "eye",
+                  icon: hidden ? "eye-off" : "eye",
+                  accessibilityLabel: hidden ? "Show balances" : "Hide balances",
+                  onPress: handleToggleHidden,
+                },
+                {
+                  key: "search",
+                  icon: "search",
+                  accessibilityLabel: "Search",
+                  onPress: handleOpenSearch,
+                },
+                {
+                  key: "settings",
+                  icon: "settings",
+                  accessibilityLabel: "Settings",
+                  onPress: onSettings,
+                },
+              ]}
+            />
           </View>
 
           <View style={styles.heroGreetingBlock}>
@@ -1545,66 +1623,52 @@ export const WalletsScreen = React.memo(function WalletsScreen({
       >
         <View style={styles.heroTopRow}>
           <HeroEmbroideredTitle kind="wallets" height={42} />
-          <View style={styles.heroHeaderActions}>
-            {onToggleHidden ? (
-              <Pressable
-                onPress={onToggleHidden}
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon
-                  name={hidden ? "eye-off" : "eye"}
-                  size={17}
-                  color={theme.heroInk}
-                />
-              </Pressable>
-            ) : null}
-            {onAddWallet ? (
-              <Pressable
-                onPress={onAddWallet}
-                accessibilityRole="button"
-                accessibilityLabel="Add wallet"
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon name="plus" size={18} color={theme.heroInk} />
-              </Pressable>
-            ) : null}
-            {onSearch ? (
-              <Pressable
-                onPress={onSearch}
-                accessibilityRole="button"
-                accessibilityLabel="Search"
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon name="search" size={17} color={theme.heroInk} />
-              </Pressable>
-            ) : null}
-            {onSettings ? (
-              <Pressable
-                onPress={onSettings}
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon name="settings" size={17} color={theme.heroInk} />
-              </Pressable>
-            ) : null}
-          </View>
+          <HeroActionDock
+            theme={theme}
+            actions={[
+              ...(onToggleHidden
+                ? [
+                    {
+                      key: "eye",
+                      icon: hidden ? "eye-off" : "eye",
+                      accessibilityLabel: hidden ? "Show balances" : "Hide balances",
+                      onPress: onToggleHidden,
+                    },
+                  ]
+                : []),
+              ...(onAddWallet
+                ? [
+                    {
+                      key: "add",
+                      icon: "plus",
+                      iconSize: 17.5,
+                      accessibilityLabel: "Add wallet",
+                      onPress: onAddWallet,
+                    },
+                  ]
+                : []),
+              ...(onSearch
+                ? [
+                    {
+                      key: "search",
+                      icon: "search",
+                      accessibilityLabel: "Search",
+                      onPress: onSearch,
+                    },
+                  ]
+                : []),
+              ...(onSettings
+                ? [
+                    {
+                      key: "settings",
+                      icon: "settings",
+                      accessibilityLabel: "Settings",
+                      onPress: onSettings,
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </View>
 
         <View style={[styles.heroBalanceBlock, { marginTop: 10, gap: 2 }]}>
@@ -2185,52 +2249,41 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       >
         <View style={styles.heroTopRow}>
           <HeroEmbroideredTitle kind={mode === "overview" ? "overview" : "activity"} height={44} />
-          <View style={styles.heroHeaderActions}>
-            {onToggleHidden ? (
-              <Pressable
-                onPress={onToggleHidden}
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon
-                  name={hidden ? "eye-off" : "eye"}
-                  size={17}
-                  color={theme.heroInk}
-                />
-              </Pressable>
-            ) : null}
-            {onSearch ? (
-              <Pressable
-                onPress={onSearch}
-                accessibilityRole="button"
-                accessibilityLabel="Search"
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon name="search" size={17} color={theme.heroInk} />
-              </Pressable>
-            ) : null}
-            {onSettings ? (
-              <Pressable
-                onPress={onSettings}
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                style={({ pressed }) => [
-                  styles.heroIconBtn,
-                  heroControlStyle(theme),
-                  { transform: [{ scale: pressed ? 0.92 : 1 }] },
-                ]}
-              >
-                <Icon name="settings" size={17} color={theme.heroInk} />
-              </Pressable>
-            ) : null}
-          </View>
+          <HeroActionDock
+            theme={theme}
+            actions={[
+              ...(onToggleHidden
+                ? [
+                    {
+                      key: "eye",
+                      icon: hidden ? "eye-off" : "eye",
+                      accessibilityLabel: hidden ? "Show balances" : "Hide balances",
+                      onPress: onToggleHidden,
+                    },
+                  ]
+                : []),
+              ...(onSearch
+                ? [
+                    {
+                      key: "search",
+                      icon: "search",
+                      accessibilityLabel: "Search",
+                      onPress: onSearch,
+                    },
+                  ]
+                : []),
+              ...(onSettings
+                ? [
+                    {
+                      key: "settings",
+                      icon: "settings",
+                      accessibilityLabel: "Settings",
+                      onPress: onSettings,
+                    },
+                  ]
+                : []),
+            ]}
+          />
         </View>
 
         <View style={[styles.heroBalanceBlock, { marginTop: 10, gap: 2 }]}>
@@ -4657,6 +4710,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  heroDock: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 38,
+    paddingHorizontal: 3,
+    borderRadius: 19,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  heroDockBtn: {
+    width: 37,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroDockDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 15,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
   },
   heroIconBtn: {
     width: 38,
