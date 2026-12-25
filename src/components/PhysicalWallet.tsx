@@ -33,6 +33,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { resolveWalletCardDesign } from "../data/walletPresets";
+import { useFlashCardPeek } from "./FlashCardPeek";
 
 const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
 import { money, tonePalette, type Wallet } from "../types/wallet";
@@ -201,6 +202,8 @@ const AccountCard = React.memo(function AccountCard({
   monthLabel,
   flow,
   onSelect,
+  onPeekStart,
+  onPeekEnd,
 }: {
   wallet: Wallet;
   hidden: boolean;
@@ -212,8 +215,11 @@ const AccountCard = React.memo(function AccountCard({
   monthLabel?: string;
   flow?: { earned: number; spent: number };
   onSelect: (wallet: Wallet) => void;
+  onPeekStart?: (wallet: Wallet) => void;
+  onPeekEnd?: () => void;
 }) {
   const fadeId = "balanceFade" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const peekingRef = useRef(false);
   const palette = tonePalette[wallet.tone] || tonePalette.blue;
   const design = resolveWalletCardDesign(wallet.logoKey, wallet.name);
   const ink = design?.ink ?? palette.ink;
@@ -223,7 +229,20 @@ const AccountCard = React.memo(function AccountCard({
   const inColor = isLightInk ? "#6ee7b7" : "#047857";
   const outColor = isLightInk ? "#fda4af" : "#be123c";
   const balance = hidden ? "Balance hidden" : money(wallet.balance);
-  const handlePress = useCallback(() => onSelect(wallet), [onSelect, wallet]);
+  const handlePress = useCallback(() => {
+    if (peekingRef.current) return;
+    onSelect(wallet);
+  }, [onSelect, wallet]);
+  const handleLongPress = useCallback(() => {
+    if (!onPeekStart) return;
+    peekingRef.current = true;
+    onPeekStart(wallet);
+  }, [onPeekStart, wallet]);
+  const handlePressOut = useCallback(() => {
+    if (!peekingRef.current) return;
+    peekingRef.current = false;
+    onPeekEnd?.();
+  }, [onPeekEnd]);
 
   return (
     <>
@@ -342,7 +361,10 @@ const AccountCard = React.memo(function AccountCard({
         }
         accessibilityState={{ selected: lifted, disabled }}
         disabled={disabled}
+        delayLongPress={210}
         onPress={handlePress}
+        onLongPress={onPeekStart ? handleLongPress : undefined}
+        onPressOut={onPeekStart ? handlePressOut : undefined}
         style={[styles.cardTouch, focused ? { bottom: 0 } : { height: lifted ? cardHeight : tabHeight }]}
       />
     </>
@@ -386,6 +408,20 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
   const [scale, setScale] = useState(() => getWalletScale(windowWidth));
   const open = shouldOpen;
   const [busy, setBusy] = useState(false);
+  const { showFlashCard, hideFlashCard } = useFlashCardPeek();
+  const handleCardPeekStart = useCallback(
+    (wallet: Wallet) => {
+      if (!open || busy) return;
+      showFlashCard({
+        wallet,
+        hidden,
+        monthLabel:
+          monthlySummary.monthShortLabel || monthlySummary.monthLabel.slice(0, 3),
+        flow: walletFlows?.[wallet.id],
+      });
+    },
+    [busy, hidden, monthlySummary, open, showFlashCard, walletFlows]
+  );
   const [activeId, setActiveId] = useState<Wallet["id"] | null>(null);
   const [liftedId, setLiftedId] = useState<Wallet["id"] | null>(null);
   const stow = useMemo(
@@ -706,6 +742,8 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
                   tabHeight={CARD_STEP * scale}
                   cardHeight={CARD_HEIGHT * scale}
                   onSelect={pull}
+                  onPeekStart={handleCardPeekStart}
+                  onPeekEnd={hideFlashCard}
                 />
               </Animated.View>
             );
@@ -961,8 +999,21 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
   const openAnimRunning = useRef<Animated.CompositeAnimation | null>(null);
   const mounted = useRef(false);
   const reduceMotion = useRef(false);
+  const { showFlashCard, hideFlashCard } = useFlashCardPeek();
   void onOpenMenu;
-  void walletFlows;
+  const handleGroupPeekStart = useCallback(
+    (wallet: Wallet) => {
+      if (!effectiveOpen) return;
+      showFlashCard({
+        wallet,
+        hidden,
+        monthLabel:
+          monthlySummary.monthShortLabel || monthlySummary.monthLabel.slice(0, 3),
+        flow: walletFlows?.[wallet.id],
+      });
+    },
+    [effectiveOpen, hidden, monthlySummary, showFlashCard, walletFlows]
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -1180,6 +1231,8 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
                   tabHeight={CARD_STEP * scale}
                   cardHeight={CARD_HEIGHT * scale}
                   onSelect={handleCardPress}
+                  onPeekStart={handleGroupPeekStart}
+                  onPeekEnd={hideFlashCard}
                 />
               </Animated.View>
             );

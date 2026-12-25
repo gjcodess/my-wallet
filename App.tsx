@@ -64,6 +64,7 @@ import {
 } from "./src/types/paylater";
 import { CustomizeHomeModal } from "./src/components/CustomizeHomeModal";
 import { ManageCategoriesModal } from "./src/components/ManageCategoriesModal";
+import { FlashCardPeekProvider } from "./src/components/FlashCardPeek";
 import { PayLaterModal } from "./src/components/PayLaterModal";
 import {
   CATEGORIES_STORAGE_KEY,
@@ -1740,6 +1741,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <FlashCardPeekProvider>
       <View style={[styles.container, { backgroundColor: theme.page }]}>
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           {!dark && (
@@ -2608,6 +2610,7 @@ export default function App() {
         />
       ) : null}
       </View>
+      </FlashCardPeekProvider>
     </SafeAreaProvider>
   );
 }
