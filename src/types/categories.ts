@@ -15,6 +15,15 @@ export type CategoryRenameEvent = {
   newIcon: string;
 };
 
+export type CategoryDeleteEvent = {
+  direction: CategoryDirection;
+  deletedName: string;
+  reassignTo?: {
+    name: string;
+    icon: string;
+  };
+};
+
 export const CATEGORIES_STORAGE_KEY = "custom_categories_v1";
 
 export const DEFAULT_CATEGORIES: CategoriesConfig = {

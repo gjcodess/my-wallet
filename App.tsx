@@ -68,6 +68,7 @@ import { PayLaterModal } from "./src/components/PayLaterModal";
 import {
   CATEGORIES_STORAGE_KEY,
   type CategoriesConfig,
+  type CategoryDeleteEvent,
   type CategoryRenameEvent,
   DEFAULT_CATEGORIES,
 } from "./src/types/categories";
@@ -994,11 +995,59 @@ export default function App() {
   }, []);
 
   const handleSaveCategories = useCallback(
-    (next: CategoriesConfig, rename?: CategoryRenameEvent) => {
+    (
+      next: CategoriesConfig,
+      rename?: CategoryRenameEvent,
+      deleted?: CategoryDeleteEvent
+    ) => {
       setCategoriesConfig(next);
       saveSettingToSQLite(CATEGORIES_STORAGE_KEY, JSON.stringify(next)).catch(
         (err) => console.warn("[sqlite] save categories failed:", err)
       );
+
+      if (deleted) {
+        const nowIso = new Date().toISOString();
+        const isIncome = deleted.direction === "income";
+        let movedCount = 0;
+
+        if (deleted.reassignTo) {
+          const nextActivities = activitiesRef.current.map((item) => {
+            if (item.kind !== deleted.deletedName) return item;
+            if (isTransferActivity(item) || isAdjustmentActivity(item)) return item;
+            const matchesDir = isIncome ? item.amount > 0 : item.amount < 0;
+            if (!matchesDir) return item;
+            movedCount += 1;
+            return {
+              ...item,
+              kind: deleted.reassignTo!.name,
+              icon: deleted.reassignTo!.icon,
+              updatedAt: nowIso,
+              synced: false,
+            };
+          });
+          if (movedCount > 0) {
+            activitiesRef.current = nextActivities;
+            setActivityItems(nextActivities);
+          }
+        }
+
+        if (!isIncome) {
+          setCategoryLimits((prev) => {
+            const oldLimit = prev[deleted.deletedName];
+            if (!oldLimit) return prev;
+            const nextLimits = { ...prev };
+            delete nextLimits[deleted.deletedName];
+            saveSettingToSQLite(categoryLimitKey(deleted.deletedName), "").catch(() => {});
+            return nextLimits;
+          });
+        }
+
+        setToast(
+          deleted.reassignTo && movedCount > 0
+            ? `Deleted "${deleted.deletedName}" · moved ${movedCount} to "${deleted.reassignTo.name}"`
+            : `Deleted "${deleted.deletedName}"`
+        );
+      }
 
       if (rename) {
         const nowIso = new Date().toISOString();
@@ -2483,6 +2532,8 @@ export default function App() {
       <ManageCategoriesModal
         visible={categoriesOpen}
         categories={categoriesConfig}
+        activities={activityItems}
+        categoryLimits={categoryLimits}
         theme={theme}
         onSave={handleSaveCategories}
         onClose={() => setCategoriesOpen(false)}

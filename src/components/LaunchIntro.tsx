@@ -5,6 +5,7 @@ import {
   Image,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 import Svg, {
@@ -18,7 +19,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { MOTION_EASE } from "../lib/motion";
-import { DarkLeatherSurface, hexToRgba, ThemeColors } from "./SharedUI";
+import { hexToRgba, ThemeColors } from "./SharedUI";
 
 const PITAKA_MARK_WHITE = require("../../assets/brand/pitaka-mark-white.webp");
 const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
@@ -32,6 +33,8 @@ const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
   red: require("../../assets/brand/pitaka-title-red.webp"),
   tan: require("../../assets/brand/pitaka-title-tan.webp"),
 };
+const LOGO_GCASH = require("../../assets/logos/gcash.webp");
+const LOGO_BPI = require("../../assets/logos/bpi.webp");
 const CARD_GCASH = require("../../assets/cards/gcash.webp");
 const CARD_BPI = require("../../assets/cards/bpi.webp");
 
@@ -498,6 +501,11 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
+                  <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
+                  <View style={styles.miniCardTopRow}>
+                    <Image source={LOGO_BPI} style={styles.miniCardLogo} resizeMode="cover" />
+                    <Text style={styles.miniCardLabel}>BPI</Text>
+                  </View>
                 </Animated.View>
                 <Animated.View
                   style={[
@@ -514,6 +522,11 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                     style={StyleSheet.absoluteFill}
                     resizeMode="cover"
                   />
+                  <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
+                  <View style={styles.miniCardTopRow}>
+                    <Image source={LOGO_GCASH} style={styles.miniCardLogo} resizeMode="cover" />
+                    <Text style={styles.miniCardLabel}>GCash</Text>
+                  </View>
                 </Animated.View>
               </View>
 
@@ -828,7 +841,33 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255, 255, 255, 0.22)",
+    borderColor: "rgba(255, 255, 255, 0.28)",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.36)",
+  },
+  miniCardScrim: {
+    backgroundColor: "rgba(6, 12, 22, 0.24)",
+  },
+  miniCardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingTop: 6,
+  },
+  miniCardLogo: {
+    width: 15,
+    height: 15,
+    borderRadius: 4,
+  },
+  miniCardLabel: {
+    fontFamily: "Poppins_700Bold",
+    fontSize: 10,
+    color: "#ffffff",
+    letterSpacing: 0.1,
+    textShadowColor: "rgba(0,0,0,0.45)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   miniCardFront: {
     top: 32,

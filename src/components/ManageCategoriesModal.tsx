@@ -16,10 +16,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CATEGORY_ICON_OPTIONS,
   type CategoriesConfig,
+  type CategoryDeleteEvent,
   type CategoryDirection,
   type CategoryRenameEvent,
   DEFAULT_CATEGORIES,
 } from "../types/categories";
+import {
+  type ActivityItem,
+  isAdjustmentActivity,
+  isTransferActivity,
+} from "../types/wallet";
+import type { CategoryLimits } from "../types/budget";
 import { ScalePressable } from "../lib/motion";
 import { Icon } from "./Icon";
 import {
@@ -34,19 +41,36 @@ import {
 
 type EditorMode =
   | { type: "list" }
-  | { type: "edit"; index: number | null; initialName: string; initialIcon: string };
+  | { type: "edit"; index: number | null; initialName: string; initialIcon: string }
+  | {
+      type: "confirmDelete";
+      index: number;
+      name: string;
+      icon: string;
+      txCount: number;
+      budgetLimit: number | null;
+      reassignName: string | null;
+    };
 
 export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
   visible,
   categories,
+  activities = [],
+  categoryLimits = {},
   theme,
   onSave,
   onClose,
 }: {
   visible: boolean;
   categories: CategoriesConfig;
+  activities?: ActivityItem[];
+  categoryLimits?: CategoryLimits;
   theme: ThemeColors;
-  onSave: (next: CategoriesConfig, rename?: CategoryRenameEvent) => void;
+  onSave: (
+    next: CategoriesConfig,
+    rename?: CategoryRenameEvent,
+    deleted?: CategoryDeleteEvent
+  ) => void;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -184,22 +208,73 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
     setErrorText(null);
   }, [categories, currentList, direction, draftIcon, draftName, mode, onSave]);
 
-  const handleDeleteEntry = useCallback(
+  const countTransactionsForCategory = useCallback(
+    (name: string, dir: CategoryDirection) => {
+      const isIncome = dir === "income";
+      let count = 0;
+      for (const item of activities) {
+        if (item.kind !== name) continue;
+        if (isTransferActivity(item) || isAdjustmentActivity(item)) continue;
+        const matchesDir = isIncome ? item.amount > 0 : item.amount < 0;
+        if (matchesDir) count += 1;
+      }
+      return count;
+    },
+    [activities]
+  );
+
+  const handleRequestDelete = useCallback(
     (index: number) => {
       if (currentList.length <= 1) {
         setErrorText("Keep at least 1 category.");
         return;
       }
-      const nextList = currentList.filter((_, idx) => idx !== index);
-      onSave({
-        ...categories,
-        [direction]: nextList,
-      });
-      setMode({ type: "list" });
+      const entry = currentList[index];
+      if (!entry) return;
+      const [name, icon] = entry;
+      const txCount = countTransactionsForCategory(name, direction);
+      const rawLimit = direction === "expense" ? categoryLimits[name] : undefined;
+      const budgetLimit =
+        typeof rawLimit === "number" && rawLimit > 0 ? rawLimit : null;
+      const remaining = currentList.filter((_, idx) => idx !== index);
       setErrorText(null);
+      setMode({
+        type: "confirmDelete",
+        index,
+        name,
+        icon,
+        txCount,
+        budgetLimit,
+        reassignName: txCount > 0 ? remaining[0]?.[0] ?? null : null,
+      });
     },
-    [categories, currentList, direction, onSave]
+    [categoryLimits, countTransactionsForCategory, currentList, direction]
   );
+
+  const handleConfirmDelete = useCallback(() => {
+    if (mode.type !== "confirmDelete") return;
+    const remaining = currentList.filter((_, idx) => idx !== mode.index);
+    const targetEntry = mode.reassignName
+      ? remaining.find(([label]) => label === mode.reassignName)
+      : undefined;
+    const deleteEvent: CategoryDeleteEvent = {
+      direction,
+      deletedName: mode.name,
+      reassignTo: targetEntry
+        ? { name: targetEntry[0], icon: targetEntry[1] }
+        : undefined,
+    };
+    onSave(
+      {
+        ...categories,
+        [direction]: remaining,
+      },
+      undefined,
+      deleteEvent
+    );
+    setMode({ type: "list" });
+    setErrorText(null);
+  }, [categories, currentList, direction, mode, onSave]);
 
   const handleResetDefaults = useCallback(() => {
     if (!confirmReset) {
@@ -226,6 +301,7 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
   });
 
   const isEditing = mode.type === "edit";
+  const isConfirmingDelete = mode.type === "confirmDelete";
 
   return (
     <Modal
@@ -233,7 +309,19 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={isEditing ? () => setMode({ type: "list" }) : handleClose}
+      onRequestClose={
+        isConfirmingDelete
+          ? () =>
+              setMode({
+                type: "edit",
+                index: mode.index,
+                initialName: mode.name,
+                initialIcon: mode.icon,
+              })
+          : isEditing
+            ? () => setMode({ type: "list" })
+            : handleClose
+      }
     >
       <View style={styles.root}>
         <Animated.View
@@ -268,10 +356,22 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
             {/* Header */}
             <View style={styles.header}>
               <ScalePressable
-                onPress={isEditing ? () => setMode({ type: "list" }) : handleClose}
+                onPress={
+                  isConfirmingDelete
+                    ? () =>
+                        setMode({
+                          type: "edit",
+                          index: mode.index,
+                          initialName: mode.name,
+                          initialIcon: mode.icon,
+                        })
+                    : isEditing
+                      ? () => setMode({ type: "list" })
+                      : handleClose
+                }
                 scaleTo={0.92}
                 accessibilityRole="button"
-                accessibilityLabel={isEditing ? "Back to category list" : "Close"}
+                accessibilityLabel={isEditing || isConfirmingDelete ? "Back" : "Close"}
                 style={[styles.circleBtn, { borderColor: theme.leather.edge }]}
               >
                 <DarkLeatherSurface theme={theme} radius={22} />
@@ -279,17 +379,21 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
               </ScalePressable>
 
               <Text style={[styles.headerTitle, { color: theme.ink }]} numberOfLines={1}>
-                {isEditing
-                  ? mode.index === null
-                    ? `New ${direction === "expense" ? "Expense" : "Income"}`
-                    : "Edit Category"
-                  : "Categories"}
+                {isConfirmingDelete
+                  ? "Delete Category"
+                  : isEditing
+                    ? mode.index === null
+                      ? `New ${direction === "expense" ? "Expense" : "Income"}`
+                      : "Edit Category"
+                    : "Categories"}
               </Text>
 
-              {isEditing ? (
+              {isConfirmingDelete ? (
+                <View style={styles.headerSpacer} />
+              ) : isEditing ? (
                 mode.index !== null && currentList.length > 1 ? (
                   <ScalePressable
-                    onPress={() => handleDeleteEntry(mode.index!)}
+                    onPress={() => handleRequestDelete(mode.index!)}
                     scaleTo={0.92}
                     accessibilityRole="button"
                     accessibilityLabel="Delete category"
@@ -336,7 +440,178 @@ export const ManageCategoriesModal = React.memo(function ManageCategoriesModal({
               )}
             </View>
 
-            {isEditing ? (
+            {isConfirmingDelete ? (
+              <>
+                <View style={styles.scrollStage}>
+                  <Animated.ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.bodyContent}
+                  >
+                    <View
+                      style={[
+                        styles.deleteWarnCard,
+                        {
+                          backgroundColor: "rgba(239, 68, 68, 0.08)",
+                          borderColor: "rgba(239, 68, 68, 0.28)",
+                        },
+                      ]}
+                    >
+                      <View style={styles.deleteWarnHeader}>
+                        <View style={styles.deleteWarnIcon}>
+                          <Icon name={mode.icon} size={18} color="#dc2626" />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.deleteWarnTitle, { color: theme.ink }]}>
+                            {`Delete "${mode.name}"?`}
+                          </Text>
+                          <Text style={[styles.deleteWarnSub, { color: theme.muted }]}>
+                            {mode.txCount > 0
+                              ? `${mode.txCount} past ${mode.txCount === 1 ? "transaction uses" : "transactions use"} this category${mode.budgetLimit ? `, and it has a ₱${mode.budgetLimit.toLocaleString("en-PH")} budget limit` : ""}.`
+                              : mode.budgetLimit
+                                ? `No past transactions use it, but its ₱${mode.budgetLimit.toLocaleString("en-PH")} budget limit will be cleared.`
+                                : "No past transactions use this category yet."}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    {mode.txCount > 0 ? (
+                      <View style={styles.fieldBlock}>
+                        <Text style={[styles.fieldLabel, { color: theme.ink }]}>
+                          What should happen to those transactions?
+                        </Text>
+                        <View style={styles.reassignGrid}>
+                          <Pressable
+                            onPress={() => setMode({ ...mode, reassignName: null })}
+                            style={({ pressed }) => [
+                              styles.reassignChip,
+                              {
+                                backgroundColor:
+                                  mode.reassignName === null
+                                    ? theme.leather.colors[1]
+                                    : theme.page,
+                                borderColor:
+                                  mode.reassignName === null
+                                    ? theme.leather.edge
+                                    : hexToRgba(theme.leather.accent, 0.22),
+                                opacity: pressed ? 0.85 : 1,
+                              },
+                            ]}
+                          >
+                            <Icon
+                              name="clock"
+                              size={13}
+                              color={mode.reassignName === null ? "#f6f7fb" : theme.muted}
+                            />
+                            <Text
+                              style={[
+                                styles.reassignChipText,
+                                {
+                                  color:
+                                    mode.reassignName === null ? "#f6f7fb" : theme.ink,
+                                },
+                              ]}
+                            >
+                              {`Keep "${mode.name}"`}
+                            </Text>
+                          </Pressable>
+
+                          {currentList
+                            .filter((_, idx) => idx !== mode.index)
+                            .map(([label, icon]) => {
+                              const active = mode.reassignName === label;
+                              return (
+                                <Pressable
+                                  key={`reassign-${label}`}
+                                  onPress={() =>
+                                    setMode({ ...mode, reassignName: label })
+                                  }
+                                  style={({ pressed }) => [
+                                    styles.reassignChip,
+                                    {
+                                      backgroundColor: active
+                                        ? theme.leather.colors[1]
+                                        : theme.page,
+                                      borderColor: active
+                                        ? theme.leather.edge
+                                        : hexToRgba(theme.leather.accent, 0.22),
+                                      opacity: pressed ? 0.85 : 1,
+                                    },
+                                  ]}
+                                >
+                                  <Icon
+                                    name={icon}
+                                    size={13}
+                                    color={active ? "#f6f7fb" : theme.leather.accent}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.reassignChipText,
+                                      { color: active ? "#f6f7fb" : theme.ink },
+                                    ]}
+                                  >
+                                    {label}
+                                  </Text>
+                                </Pressable>
+                              );
+                            })}
+                        </View>
+                        <Text style={[styles.helperText, { color: theme.muted }]}>
+                          {mode.reassignName
+                            ? `Past "${mode.name}" entries will move to "${mode.reassignName}".`
+                            : `Past transactions will keep showing "${mode.name}" in history, though it won't appear in pickers.`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Animated.ScrollView>
+                  <EdgeFade position="bottom" color={theme.card} size={28} />
+                </View>
+
+                <View
+                  style={[
+                    styles.footer,
+                    styles.deleteFooterRow,
+                    { paddingBottom: Math.max(insets.bottom, 14) + 6 },
+                  ]}
+                >
+                  <ScalePressable
+                    onPress={() =>
+                      setMode({
+                        type: "edit",
+                        index: mode.index,
+                        initialName: mode.name,
+                        initialIcon: mode.icon,
+                      })
+                    }
+                    scaleTo={0.97}
+                    style={[
+                      styles.cancelBtn,
+                      {
+                        backgroundColor: theme.page,
+                        borderColor: hexToRgba(theme.leather.accent, 0.24),
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.cancelBtnText, { color: theme.ink }]} numberOfLines={1}>
+                      Cancel
+                    </Text>
+                  </ScalePressable>
+
+                  <ScalePressable
+                    onPress={handleConfirmDelete}
+                    scaleTo={0.97}
+                    style={[styles.dangerBtn, cardShadow(theme.dark)]}
+                  >
+                    <Icon name="trash" size={15} color="#ffffff" strokeWidth={2.2} />
+                    <Text style={styles.dangerBtnText} numberOfLines={1}>
+                      {mode.txCount > 0 && mode.reassignName
+                        ? `Move (${mode.txCount}) & delete`
+                        : "Delete category"}
+                    </Text>
+                  </ScalePressable>
+                </View>
+              </>
+            ) : isEditing ? (
               <>
                 <View style={styles.scrollStage}>
                 <Animated.ScrollView
@@ -875,5 +1150,95 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     marginTop: 1,
     color: "#f6f7fb",
+  },
+  deleteWarnCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+  },
+  deleteWarnHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  deleteWarnIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "rgba(239, 68, 68, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteWarnTitle: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 15.5,
+    lineHeight: 20,
+    includeFontPadding: false,
+  },
+  deleteWarnSub: {
+    fontFamily: "Poppins_400Regular",
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  reassignGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  reassignChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 13,
+    borderWidth: 1,
+  },
+  reassignChipText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+    fontSize: 12.5,
+    includeFontPadding: false,
+  },
+  deleteFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cancelBtn: {
+    height: 52,
+    paddingHorizontal: 20,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontWeight: "600",
+    fontSize: 14.5,
+    includeFontPadding: false,
+  },
+  dangerBtn: {
+    flex: 1,
+    height: 52,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: "#dc2626",
+    borderWidth: 1,
+    borderColor: "#b91c1c",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  dangerBtnText: {
+    fontFamily: "Poppins_700Bold",
+    fontWeight: "700",
+    fontSize: 14.5,
+    includeFontPadding: false,
+    color: "#ffffff",
   },
 });
