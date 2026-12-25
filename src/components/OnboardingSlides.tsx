@@ -37,6 +37,7 @@ import {
   ThemeColors,
 } from "./SharedUI";
 import { WalletLogoBadge } from "./WalletFolder";
+import { OnboardingWelcomeSplash } from "./OnboardingWelcomeSplash";
 
 const PITAKA_TITLE_WHITE = require("../../assets/brand/pitaka-title-white.webp");
 const CARD_CASH = require("../../assets/cards/cash.webp");
@@ -896,6 +897,10 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
   const exitAnim = useRef(new Animated.Value(1)).current;
   const exitingRef = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [showWelcome, setShowWelcome] = useState(true);
+  const handleDismissWelcome = useCallback(() => {
+    setShowWelcome(false);
+  }, []);
   const defaultCleanName =
     initialName &&
     initialName.trim() !== "Justin Santos" &&
@@ -1253,6 +1258,9 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
           </ScalePressable>
         </View>
       </View>
+      {showWelcome ? (
+        <OnboardingWelcomeSplash theme={theme} onContinue={handleDismissWelcome} />
+      ) : null}
     </Animated.View>
   );
 });

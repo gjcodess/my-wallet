@@ -409,30 +409,68 @@ export const LaunchIntro = React.memo(function LaunchIntro({
               },
             ]}
           >
-            {/* Wallet soft contact shadow */}
-            <View
-              pointerEvents="none"
-              style={[
-                styles.walletShadow,
-                {
-                  backgroundColor: theme.dark
-                    ? "rgba(0, 0, 0, 0.55)"
-                    : "rgba(18, 26, 45, 0.22)",
-                },
-              ]}
-            />
-
-            {/* Back stitched leather body */}
-            <View
-              style={[
-                styles.walletBody,
-                {
-                  backgroundColor: theme.leather.colors[2],
-                  borderColor: theme.leather.edge,
-                },
-              ]}
+            {/* Wallet soft contact shadow tucked beneath the wallet */}
+            <Svg
+              width={WALLET_W + 24}
+              height={30}
+              viewBox="0 0 260 30"
+              style={styles.walletShadow}
             >
-              <DarkLeatherSurface theme={theme} radius={22} />
+              <Defs>
+                <SvgLinearGradient id={`lish_${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop
+                    offset="0"
+                    stopColor={theme.leather.edge}
+                    stopOpacity={theme.dark ? "0.45" : "0.26"}
+                  />
+                  <Stop offset="1" stopColor={theme.leather.edge} stopOpacity="0" />
+                </SvgLinearGradient>
+              </Defs>
+              <SvgRect x="20" y="0" width="220" height="20" rx="10" fill={`url(#lish_${uid})`} />
+            </Svg>
+
+            {/* Back stitched leather body (flat top edge meets the hinge seamlessly) */}
+            <View style={styles.walletBody}>
+              <Svg width={WALLET_W} height={WALLET_H} viewBox={`0 0 ${WALLET_W} ${WALLET_H}`}>
+                <Defs>
+                  <SvgLinearGradient id={`libody_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0" stopColor={theme.leather.colors[1]} />
+                    <Stop offset="1" stopColor={theme.leather.colors[2]} />
+                  </SvgLinearGradient>
+                  <Pattern id={`${patGrain}b`} width={6} height={6} patternUnits="userSpaceOnUse">
+                    <Path
+                      d="M1 1l1.4 .5m2 3l1 .6M1 5l.6 -.3"
+                      stroke="#071522"
+                      strokeWidth="0.7"
+                      opacity="0.46"
+                    />
+                    <Path
+                      d="M2 2l1 .5m-2 3l1 .4M4 2l.9 -.3"
+                      stroke={theme.leather.thread}
+                      strokeWidth="0.65"
+                      opacity="0.22"
+                    />
+                  </Pattern>
+                </Defs>
+                <Path
+                  d={`M0 0 H${WALLET_W} V${WALLET_H - 22} Q${WALLET_W} ${WALLET_H} ${WALLET_W - 22} ${WALLET_H} H22 Q0 ${WALLET_H} 0 ${WALLET_H - 22} Z`}
+                  fill={`url(#libody_${uid})`}
+                  stroke={theme.leather.edge}
+                  strokeWidth="1.5"
+                />
+                <Path
+                  d={`M0 0 H${WALLET_W} V${WALLET_H - 22} Q${WALLET_W} ${WALLET_H} ${WALLET_W - 22} ${WALLET_H} H22 Q0 ${WALLET_H} 0 ${WALLET_H - 22} Z`}
+                  fill={`url(#${patGrain}b)`}
+                />
+                <Path
+                  d={`M7 0 V${WALLET_H - 22} Q7 ${WALLET_H - 7} 22 ${WALLET_H - 7} H${WALLET_W - 22} Q${WALLET_W - 7} ${WALLET_H - 7} ${WALLET_W - 7} ${WALLET_H - 22} V0`}
+                  fill="none"
+                  stroke={theme.leather.thread}
+                  strokeWidth="1.05"
+                  strokeDasharray="3.5 3"
+                  opacity="0.56"
+                />
+              </Svg>
 
               {/* Subtle darker interior cavity */}
               <View
@@ -535,133 +573,174 @@ export const LaunchIntro = React.memo(function LaunchIntro({
               </View>
             </View>
 
-            {/* 3D Hinged Curved Leather Flap */}
+            {/* 3D Hinged Curved Leather Flap — double-height box puts native rotation center strictly on y = 0 */}
             <Animated.View
               pointerEvents="none"
               style={[
                 styles.flapHinge,
                 {
                   transform: [
-                    { perspective: 950 },
-                    { translateY: -FLAP_H / 2 },
+                    { perspective: 1100 },
                     { rotateX: flapRotateX },
-                    { translateY: FLAP_H / 2 },
                   ],
                 },
               ]}
             >
-              {/* Outer flap face (stitched leather + snap button) */}
-              <Animated.View style={[StyleSheet.absoluteFill, { opacity: flapFrontOpacity }]}>
-                <Svg width={WALLET_W} height={FLAP_H} viewBox={`0 0 ${WALLET_W} ${FLAP_H}`}>
-                  <Defs>
-                    <SvgLinearGradient id={gradFlapOuter} x1="10%" y1="0%" x2="90%" y2="100%">
-                      <Stop offset="0" stopColor={theme.leather.colors[0]} />
-                      <Stop offset="0.55" stopColor={theme.leather.colors[1]} />
-                      <Stop offset="1" stopColor={theme.leather.colors[2]} />
-                    </SvgLinearGradient>
-                    <Pattern id={`${patGrain}f`} width={6} height={6} patternUnits="userSpaceOnUse">
-                      <Path
-                        d="M1 1l1.4 .5m2 3l1 .6M1 5l.6 -.3"
-                        stroke="#071522"
-                        strokeWidth="0.7"
-                        opacity="0.45"
-                      />
-                      <Path
-                        d="M2 2l1 .5m-2 3l1 .4M4 2l.9 -.3"
-                        stroke={theme.leather.thread}
-                        strokeWidth="0.65"
-                        opacity="0.24"
-                      />
-                    </Pattern>
-                  </Defs>
-                  <Path d={flapPath} fill={`url(#${gradFlapOuter})`} />
-                  <Path d={flapPath} fill={`url(#${patGrain}f)`} />
-                  <Path
-                    d={flapStitchPath}
-                    fill="none"
-                    stroke={theme.leather.thread}
-                    strokeWidth="1.2"
-                    strokeDasharray="3.5 3"
-                    strokeLinecap="round"
-                    opacity="0.86"
-                  />
-                  {/* Subtle snap ring */}
-                  <Circle
-                    cx={WALLET_W / 2}
-                    cy={FLAP_H - 18}
-                    r={10.5}
-                    fill="#141923"
-                    stroke={hexToRgba(theme.leather.thread, 0.55)}
-                    strokeWidth={1.2}
-                  />
-                  <Circle
-                    cx={WALLET_W / 2}
-                    cy={FLAP_H - 18}
-                    r={6.2}
-                    fill={theme.leather.colors[1]}
-                    stroke="rgba(255,255,255,0.22)"
-                    strokeWidth={0.9}
-                  />
-                </Svg>
+              <View style={styles.flapFace}>
+                {/* Outer flap face (stitched leather + snap button) */}
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: flapFrontOpacity }]}>
+                  <Svg width={WALLET_W} height={FLAP_H} viewBox={`0 0 ${WALLET_W} ${FLAP_H}`}>
+                    <Defs>
+                      <SvgLinearGradient id={gradFlapOuter} x1="10%" y1="0%" x2="90%" y2="100%">
+                        <Stop offset="0" stopColor={theme.leather.colors[0]} />
+                        <Stop offset="0.55" stopColor={theme.leather.colors[1]} />
+                        <Stop offset="1" stopColor={theme.leather.colors[2]} />
+                      </SvgLinearGradient>
+                      <Pattern id={`${patGrain}f`} width={6} height={6} patternUnits="userSpaceOnUse">
+                        <Path
+                          d="M1 1l1.4 .5m2 3l1 .6M1 5l.6 -.3"
+                          stroke="#071522"
+                          strokeWidth="0.7"
+                          opacity="0.45"
+                        />
+                        <Path
+                          d="M2 2l1 .5m-2 3l1 .4M4 2l.9 -.3"
+                          stroke={theme.leather.thread}
+                          strokeWidth="0.65"
+                          opacity="0.24"
+                        />
+                      </Pattern>
+                    </Defs>
+                    <Path
+                      d={flapPath}
+                      fill={`url(#${gradFlapOuter})`}
+                      stroke={theme.leather.edge}
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                    <Path d={flapPath} fill={`url(#${patGrain}f)`} />
+                    <Path
+                      d={flapStitchPath}
+                      fill="none"
+                      stroke={theme.leather.thread}
+                      strokeWidth="1.2"
+                      strokeDasharray="3.5 3"
+                      strokeLinecap="round"
+                      opacity="0.86"
+                    />
+                    {/* Subtle snap ring */}
+                    <Circle
+                      cx={WALLET_W / 2}
+                      cy={FLAP_H - 18}
+                      r={10.5}
+                      fill="#141923"
+                      stroke={hexToRgba(theme.leather.thread, 0.55)}
+                      strokeWidth={1.2}
+                    />
+                    <Circle
+                      cx={WALLET_W / 2}
+                      cy={FLAP_H - 18}
+                      r={6.2}
+                      fill={theme.leather.colors[1]}
+                      stroke="rgba(255,255,255,0.22)"
+                      strokeWidth={0.9}
+                    />
+                  </Svg>
 
-                {/* Stitched wallet logo centered on the outer flap cover */}
-                <Image
-                  source={PITAKA_WALLET_MARK}
-                  resizeMode="contain"
-                  style={styles.flapOuterMark}
-                />
-
-                {/* Animated ripple ring on snap release */}
-                <Animated.View
-                  style={[
-                    styles.snapRing,
-                    {
-                      borderColor: hexToRgba(theme.leather.thread, 0.85),
-                      opacity: anims.ringOpacity,
-                      transform: [{ scale: anims.ringScale }],
-                    },
-                  ]}
-                />
-                <Animated.View
-                  style={[
-                    styles.snapHighlight,
-                    {
-                      backgroundColor: hexToRgba(theme.leather.thread, 0.25),
-                      transform: [{ scale: anims.snapScale }],
-                    },
-                  ]}
-                />
-              </Animated.View>
-
-              {/* Inner flap underside shown once rotated past 90deg */}
-              <Animated.View style={[StyleSheet.absoluteFill, { opacity: flapBackOpacity }]}>
-                <Svg width={WALLET_W} height={FLAP_H} viewBox={`0 0 ${WALLET_W} ${FLAP_H}`}>
-                  <Defs>
-                    <SvgLinearGradient id={gradFlapInner} x1="0%" y1="0%" x2="0%" y2="100%">
-                      <Stop offset="0" stopColor={theme.leather.colors[2]} />
-                      <Stop offset="1" stopColor="#0a0e14" />
-                    </SvgLinearGradient>
-                  </Defs>
-                  <Path d={flapPath} fill={`url(#${gradFlapInner})`} />
-                  <Path
-                    d={flapStitchPath}
-                    fill="none"
-                    stroke={theme.leather.thread}
-                    strokeWidth="1"
-                    strokeDasharray="3.5 3"
-                    strokeLinecap="round"
-                    opacity="0.45"
+                  {/* Stitched wallet logo centered on the outer flap cover */}
+                  <Image
+                    source={PITAKA_WALLET_MARK}
+                    resizeMode="contain"
+                    style={styles.flapOuterMark}
                   />
-                </Svg>
 
-                {/* Subtle stitched wallet logo on the inside flap cover (flipped upright for rotateX) */}
-                <Image
-                  source={PITAKA_WALLET_MARK}
-                  resizeMode="contain"
-                  style={styles.flapInnerMark}
-                />
-              </Animated.View>
+                  {/* Animated ripple ring on snap release */}
+                  <Animated.View
+                    style={[
+                      styles.snapRing,
+                      {
+                        borderColor: hexToRgba(theme.leather.thread, 0.85),
+                        opacity: anims.ringOpacity,
+                        transform: [{ scale: anims.ringScale }],
+                      },
+                    ]}
+                  />
+                  <Animated.View
+                    style={[
+                      styles.snapHighlight,
+                      {
+                        backgroundColor: hexToRgba(theme.leather.thread, 0.25),
+                        transform: [{ scale: anims.snapScale }],
+                      },
+                    ]}
+                  />
+                </Animated.View>
+
+                {/* Inner flap underside shown once rotated past 90deg (uniform leather + grain, zero banding) */}
+                <Animated.View style={[StyleSheet.absoluteFill, { opacity: flapBackOpacity }]}>
+                  <Svg width={WALLET_W} height={FLAP_H} viewBox={`0 0 ${WALLET_W} ${FLAP_H}`}>
+                    <Defs>
+                      <Pattern id={`${patGrain}i`} width={6} height={6} patternUnits="userSpaceOnUse">
+                        <Path
+                          d="M1 1l1.4 .5m2 3l1 .6M1 5l.6 -.3"
+                          stroke="#071522"
+                          strokeWidth="0.7"
+                          opacity="0.48"
+                        />
+                        <Path
+                          d="M2 2l1 .5m-2 3l1 .4M4 2l.9 -.3"
+                          stroke={theme.leather.thread}
+                          strokeWidth="0.65"
+                          opacity="0.2"
+                        />
+                      </Pattern>
+                    </Defs>
+                    <Path
+                      d={flapPath}
+                      fill={theme.leather.colors[2]}
+                      stroke={theme.leather.edge}
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                    <Path d={flapPath} fill={`url(#${patGrain}i)`} />
+                    <Path
+                      d={flapStitchPath}
+                      fill="none"
+                      stroke={theme.leather.thread}
+                      strokeWidth="1"
+                      strokeDasharray="3.5 3"
+                      strokeLinecap="round"
+                      opacity="0.48"
+                    />
+                  </Svg>
+
+                  {/* Subtle stitched wallet logo on the inside flap cover (flipped upright for rotateX) */}
+                  <Image
+                    source={PITAKA_WALLET_MARK}
+                    resizeMode="contain"
+                    style={styles.flapInnerMark}
+                  />
+                </Animated.View>
+              </View>
             </Animated.View>
+
+            {/* Seamless stitched leather hinge crease joining flap & body */}
+            <Svg
+              width={WALLET_W}
+              height={8}
+              viewBox={`0 0 ${WALLET_W} 8`}
+              style={styles.hingeCrease}
+            >
+              <Defs>
+                <SvgLinearGradient id={`lihg_${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0" stopColor={theme.leather.colors[1]} />
+                  <Stop offset="0.5" stopColor={theme.leather.edge} />
+                  <Stop offset="1" stopColor={theme.leather.colors[1]} />
+                </SvgLinearGradient>
+              </Defs>
+              <SvgRect x="0" y="0" width={WALLET_W} height="8" rx="2" fill={`url(#lihg_${uid})`} />
+              <Path d={`M6 4 H${WALLET_W - 6}`} stroke="rgba(0,0,0,0.45)" strokeWidth="1" />
+            </Svg>
           </Animated.View>
 
           {/* Embroidered Pitaka title wordmark revealed beneath the opened wallet */}
@@ -707,23 +786,20 @@ const styles = StyleSheet.create({
   walletWrap: {
     width: WALLET_W,
     height: WALLET_H,
+    marginTop: FLAP_H * 0.5,
     position: "relative",
     overflow: "visible",
   },
   walletShadow: {
     position: "absolute",
-    left: 14,
-    right: 14,
-    bottom: -10,
-    height: 26,
-    borderRadius: 20,
-    boxShadow: "0px 14px 28px rgba(0, 0, 0, 0.28)",
+    bottom: -20,
+    alignSelf: "center",
   },
   walletBody: {
     width: WALLET_W,
     height: WALLET_H,
-    borderRadius: 22,
-    borderWidth: 1,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
     overflow: "hidden",
     position: "relative",
   },
@@ -782,11 +858,24 @@ const styles = StyleSheet.create({
   },
   flapHinge: {
     position: "absolute",
-    top: 0,
+    top: -FLAP_H,
     left: 0,
     width: WALLET_W,
-    height: FLAP_H,
+    height: 2 * FLAP_H,
     zIndex: 10,
+  },
+  flapFace: {
+    position: "absolute",
+    top: "50%",
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  hingeCrease: {
+    position: "absolute",
+    top: -4,
+    left: 0,
+    zIndex: 12,
   },
   flapOuterMark: {
     position: "absolute",

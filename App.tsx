@@ -609,6 +609,7 @@ export default function App() {
         setCategoriesConfig(state.categories);
         if (!state.onboardingSeen) {
           setShowOnboarding(true);
+          setShowIntro(false);
         }
         if (state.appLockPin) {
           setIsLocked(true);
