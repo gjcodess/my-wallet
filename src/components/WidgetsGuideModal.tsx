@@ -377,23 +377,11 @@ export const WidgetsGuideModal = React.memo(function WidgetsGuideModal({
 
                   <View style={styles.highlightsList}>
                     {w.highlights.map((hl) => (
-                      <View
-                        key={hl}
-                        style={[
-                          styles.highlightChip,
-                          {
-                            backgroundColor: hexToRgba(
-                              theme.leather.accent,
-                              theme.dark ? 0.18 : 0.09
-                            ),
-                            borderColor: hexToRgba(theme.leather.accent, 0.18),
-                          },
-                        ]}
-                      >
+                      <View key={hl} style={styles.highlightRow}>
                         <Icon
                           name="check"
-                          size={11}
-                          strokeWidth={2.6}
+                          size={13}
+                          strokeWidth={2.5}
                           color={theme.leather.accent}
                         />
                         <Text style={[styles.highlightText, { color: theme.ink }]}>
@@ -643,22 +631,17 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   highlightsList: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 7,
+    gap: 6,
+    marginTop: 2,
   },
-  highlightChip: {
+  highlightRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
+    gap: 7,
   },
   highlightText: {
     fontFamily: "Poppins_500Medium",
-    fontSize: 11,
+    fontSize: 12,
     includeFontPadding: false,
   },
   tipBox: {
