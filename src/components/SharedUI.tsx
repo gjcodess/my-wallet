@@ -215,6 +215,9 @@ export const LEATHER_FINISHES = [
   { id: "green", label: "Evergreen", colors: ["#5d725c", "#354b3d", "#1d2d23"], edge: "#1d2d23", thread: "#bdc9b6", accent: "#354b3d", soft: "#e8efe8" },
   { id: "red", label: "Oxblood", colors: ["#a64f4f", "#702729", "#3c1518"], edge: "#3c1518", thread: "#e1babc", accent: "#842f34", soft: "#f5e8e8" },
   { id: "tan", label: "Cognac", colors: ["#c9a273", "#a67443", "#694227"], edge: "#694227", thread: "#f0d7b6", accent: "#80532f", soft: "#f6eddf" },
+  { id: "slate", label: "Slate", colors: ["#5e6d7a", "#3a4652", "#1e262e"], edge: "#1e262e", thread: "#c0cad3", accent: "#3a4652", soft: "#e9edf0" },
+  { id: "plum", label: "Plum", colors: ["#7e4f6e", "#4e2d44", "#2a1624"], edge: "#2a1624", thread: "#d9bdd0", accent: "#5a354f", soft: "#f2e9ef" },
+  { id: "olive", label: "Olive", colors: ["#7d7b50", "#515032", "#2b2b1a"], edge: "#2b2b1a", thread: "#d7d5b5", accent: "#515032", soft: "#efeee4" },
 ] as const;
 export type LeatherFinishId = (typeof LEATHER_FINISHES)[number]["id"];
 export const DEFAULT_LEATHER_FINISH_ID: LeatherFinishId = "black";

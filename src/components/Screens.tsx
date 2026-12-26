@@ -3520,7 +3520,7 @@ export const SettingsScreen = React.memo(function SettingsScreen({
               </View>
             </View>
             <View style={styles.accentGrid}>
-              {[LEATHER_FINISHES.slice(0, 3), LEATHER_FINISHES.slice(3, 6)].map((row, index) => (
+              {[LEATHER_FINISHES.slice(0, 3), LEATHER_FINISHES.slice(3, 6), LEATHER_FINISHES.slice(6, 9)].map((row, index) => (
                 <View key={index} style={styles.accentGridRow}>
                   {row.map((item) => (
                     <ScalePressable key={item.id} scaleTo={0.94} accessibilityRole="radio" accessibilityState={{ checked: item.id === leatherFinish }} accessibilityLabel={item.label} onPress={() => { setLeatherFinish(item.id); showToast(`Leather finish set to ${item.label}`); }} style={[styles.accentTile, { borderColor: item.id === leatherFinish ? item.accent : item.edge }]}>

@@ -32,6 +32,9 @@ const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
   green: require("../../assets/brand/pitaka-title-green.webp"),
   red: require("../../assets/brand/pitaka-title-red.webp"),
   tan: require("../../assets/brand/pitaka-title-tan.webp"),
+  slate: require("../../assets/brand/pitaka-title-slate.webp"),
+  plum: require("../../assets/brand/pitaka-title-plum.webp"),
+  olive: require("../../assets/brand/pitaka-title-olive.webp"),
 };
 const WORDMARK_GCASH = require("../../assets/wordmarks/gcash.webp");
 const WORDMARK_BPI = require("../../assets/wordmarks/bpi.webp");
