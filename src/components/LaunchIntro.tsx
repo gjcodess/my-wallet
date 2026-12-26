@@ -33,8 +33,8 @@ const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
   red: require("../../assets/brand/pitaka-title-red.webp"),
   tan: require("../../assets/brand/pitaka-title-tan.webp"),
 };
-const LOGO_GCASH = require("../../assets/logos/gcash.webp");
-const LOGO_BPI = require("../../assets/logos/bpi.webp");
+const WORDMARK_GCASH = require("../../assets/wordmarks/gcash.webp");
+const WORDMARK_BPI = require("../../assets/wordmarks/bpi.webp");
 const CARD_GCASH = require("../../assets/cards/gcash.webp");
 const CARD_BPI = require("../../assets/cards/bpi.webp");
 
@@ -503,8 +503,12 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                   />
                   <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
                   <View style={styles.miniCardTopRow}>
-                    <Image source={LOGO_BPI} style={styles.miniCardLogo} resizeMode="cover" />
-                    <Text style={styles.miniCardLabel}>BPI</Text>
+                    <Image
+                      source={WORDMARK_BPI}
+                      style={styles.miniCardWordmarkBpi}
+                      resizeMode="contain"
+                      tintColor="#ffffff"
+                    />
                   </View>
                 </Animated.View>
                 <Animated.View
@@ -524,8 +528,12 @@ export const LaunchIntro = React.memo(function LaunchIntro({
                   />
                   <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
                   <View style={styles.miniCardTopRow}>
-                    <Image source={LOGO_GCASH} style={styles.miniCardLogo} resizeMode="cover" />
-                    <Text style={styles.miniCardLabel}>GCash</Text>
+                    <Image
+                      source={WORDMARK_GCASH}
+                      style={styles.miniCardWordmarkGcash}
+                      resizeMode="contain"
+                      tintColor="#ffffff"
+                    />
                   </View>
                 </Animated.View>
               </View>
@@ -854,6 +862,14 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 9,
     paddingTop: 6,
+  },
+  miniCardWordmarkBpi: {
+    height: 15,
+    width: Math.round(15 * 2.271),
+  },
+  miniCardWordmarkGcash: {
+    height: 15,
+    width: Math.round(15 * 4.26),
   },
   miniCardLogo: {
     width: 15,

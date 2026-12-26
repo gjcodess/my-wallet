@@ -25,8 +25,8 @@ const PITAKA_TITLE_BY_FINISH: Record<string, any> = {
   tan: require("../../assets/brand/pitaka-title-tan.webp"),
 };
 const PITAKA_TITLE_FALLBACK = require("../../assets/brand/pitaka-title-black.webp");
-const LOGO_GCASH = require("../../assets/logos/gcash.webp");
-const LOGO_BPI = require("../../assets/logos/bpi.webp");
+const WORDMARK_GCASH = require("../../assets/wordmarks/gcash.webp");
+const WORDMARK_BPI = require("../../assets/wordmarks/bpi.webp");
 const CARD_GCASH = require("../../assets/cards/gcash.webp");
 const CARD_BPI = require("../../assets/cards/bpi.webp");
 
@@ -468,8 +468,12 @@ export const OnboardingWelcomeSplash = React.memo(function OnboardingWelcomeSpla
                   <Image source={CARD_BPI} style={StyleSheet.absoluteFill} resizeMode="cover" />
                   <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
                   <View style={styles.miniCardTopRow}>
-                    <Image source={LOGO_BPI} style={styles.miniCardLogo} resizeMode="cover" />
-                    <Text style={styles.miniCardLabel}>BPI</Text>
+                    <Image
+                      source={WORDMARK_BPI}
+                      style={styles.miniCardWordmarkBpi}
+                      resizeMode="contain"
+                      tintColor="#ffffff"
+                    />
                   </View>
                 </Animated.View>
                 <Animated.View
@@ -482,8 +486,12 @@ export const OnboardingWelcomeSplash = React.memo(function OnboardingWelcomeSpla
                   <Image source={CARD_GCASH} style={StyleSheet.absoluteFill} resizeMode="cover" />
                   <View style={[StyleSheet.absoluteFill, styles.miniCardScrim]} />
                   <View style={styles.miniCardTopRow}>
-                    <Image source={LOGO_GCASH} style={styles.miniCardLogo} resizeMode="cover" />
-                    <Text style={styles.miniCardLabel}>GCash</Text>
+                    <Image
+                      source={WORDMARK_GCASH}
+                      style={styles.miniCardWordmarkGcash}
+                      resizeMode="contain"
+                      tintColor="#ffffff"
+                    />
                   </View>
                 </Animated.View>
               </Animated.View>
@@ -853,6 +861,14 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingTop: 7,
+  },
+  miniCardWordmarkBpi: {
+    height: 15,
+    width: Math.round(15 * 2.271),
+  },
+  miniCardWordmarkGcash: {
+    height: 15,
+    width: Math.round(15 * 4.26),
   },
   miniCardLogo: {
     width: 16,
