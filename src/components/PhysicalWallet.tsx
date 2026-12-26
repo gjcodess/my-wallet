@@ -33,7 +33,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { resolveWalletCardDesign } from "../data/walletPresets";
-import { useFlashCardPeek } from "./FlashCardPeek";
+import { FlashCardOrigin, useFlashCardPeek } from "./FlashCardPeek";
 
 const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
 import { money, tonePalette, type Wallet } from "../types/wallet";
@@ -215,10 +215,11 @@ const AccountCard = React.memo(function AccountCard({
   monthLabel?: string;
   flow?: { earned: number; spent: number };
   onSelect: (wallet: Wallet) => void;
-  onPeekStart?: (wallet: Wallet) => void;
+  onPeekStart?: (wallet: Wallet, origin?: FlashCardOrigin | null) => void;
   onPeekEnd?: () => void;
 }) {
   const fadeId = "balanceFade" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const faceRef = useRef<React.ComponentRef<typeof View>>(null);
   const peekingRef = useRef(false);
   const palette = tonePalette[wallet.tone] || tonePalette.blue;
   const design = resolveWalletCardDesign(wallet.logoKey, wallet.name);
@@ -236,7 +237,15 @@ const AccountCard = React.memo(function AccountCard({
   const handleLongPress = useCallback(() => {
     if (!onPeekStart) return;
     peekingRef.current = true;
-    onPeekStart(wallet);
+    const node = faceRef.current;
+    if (node && typeof node.measureInWindow === "function") {
+      node.measureInWindow((x, y, width, height) => {
+        if (!peekingRef.current) return;
+        onPeekStart(wallet, { x, y, width, height });
+      });
+    } else {
+      onPeekStart(wallet, null);
+    }
   }, [onPeekStart, wallet]);
   const handlePressOut = useCallback(() => {
     if (!peekingRef.current) return;
@@ -253,6 +262,8 @@ const AccountCard = React.memo(function AccountCard({
         />
       )}
       <View
+        ref={faceRef}
+        collapsable={false}
         pointerEvents="none"
         style={[
           styles.cardFace,
@@ -408,13 +419,15 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
   const [scale, setScale] = useState(() => getWalletScale(windowWidth));
   const open = shouldOpen;
   const [busy, setBusy] = useState(false);
-  const { showFlashCard, hideFlashCard } = useFlashCardPeek();
+  const { peekingKey, showFlashCard, hideFlashCard } = useFlashCardPeek();
   const handleCardPeekStart = useCallback(
-    (wallet: Wallet) => {
+    (wallet: Wallet, origin?: FlashCardOrigin | null) => {
       if (!open || busy) return;
       showFlashCard({
         wallet,
         hidden,
+        origin,
+        sourceKey: `home-${wallet.id}`,
         monthLabel:
           monthlySummary.monthShortLabel || monthlySummary.monthLabel.slice(0, 3),
         flow: walletFlows?.[wallet.id],
@@ -710,6 +723,7 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
           {page.map((wallet, slot) => {
             const restY = (200 - (page.length - 1 - slot) * CARD_STEP) * scale;
             const lifted = wallet.id === liftedId;
+            const peeking = peekingKey === `home-${wallet.id}`;
             const translateY = lifted
               ? lift.interpolate({
                   inputRange: [0, 1],
@@ -728,7 +742,7 @@ export const PhysicalWallet = React.memo(function PhysicalWallet({
                   styles.card,
                   {
                     height: CARD_HEIGHT * scale,
-                    opacity: lifted ? 0 : 1,
+                    opacity: lifted || peeking ? 0 : 1,
                     transform: [{ translateY }],
                     zIndex: lifted ? VISIBLE_CARDS + 1 : slot + 1,
                   },
@@ -999,20 +1013,22 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
   const openAnimRunning = useRef<Animated.CompositeAnimation | null>(null);
   const mounted = useRef(false);
   const reduceMotion = useRef(false);
-  const { showFlashCard, hideFlashCard } = useFlashCardPeek();
+  const { peekingKey, showFlashCard, hideFlashCard } = useFlashCardPeek();
   void onOpenMenu;
   const handleGroupPeekStart = useCallback(
-    (wallet: Wallet) => {
+    (wallet: Wallet, origin?: FlashCardOrigin | null) => {
       if (!effectiveOpen) return;
       showFlashCard({
         wallet,
         hidden,
+        origin,
+        sourceKey: `group-${groupLabel}-${wallet.id}`,
         monthLabel:
           monthlySummary.monthShortLabel || monthlySummary.monthLabel.slice(0, 3),
         flow: walletFlows?.[wallet.id],
       });
     },
-    [effectiveOpen, hidden, monthlySummary, showFlashCard, walletFlows]
+    [effectiveOpen, groupLabel, hidden, monthlySummary, showFlashCard, walletFlows]
   );
 
   useEffect(() => {
@@ -1204,6 +1220,7 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
           style={[styles.bay, { height: bottomY }]}
         >
           {wallets.map((wallet, slot) => {
+            const peeking = peekingKey === `group-${groupLabel}-${wallet.id}`;
             const restY = (200 + extraY - (wallets.length - 1 - slot) * CARD_STEP) * scale;
             const translateY = openAnim.interpolate({
               inputRange: [0, 1],
@@ -1218,6 +1235,7 @@ export const GroupedPhysicalWallet = React.memo(function GroupedPhysicalWallet({
                   styles.card,
                   {
                     height: CARD_HEIGHT * scale,
+                    opacity: peeking ? 0 : 1,
                     transform: [{ translateY }],
                     zIndex: slot + 1,
                   },
