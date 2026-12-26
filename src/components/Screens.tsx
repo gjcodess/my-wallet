@@ -1876,6 +1876,10 @@ export const ActivityScreen = React.memo(function ActivityScreen({
   theme: ThemeColors;
 }) {
   const [range, setRange] = useState<"Month" | "Week">("Month");
+  const [selectedMonth, setSelectedMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [categoryMode, setCategoryMode] = useState<"Expense" | "Income">("Expense");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedWalletFilter, setSelectedWalletFilter] = useState<string | null>(null);
@@ -1886,6 +1890,40 @@ export const ActivityScreen = React.memo(function ActivityScreen({
   const barProgress = useRef(new Animated.Value(0)).current;
   const activeCategory = categoryFilter?.category ?? selectedCategory;
 
+  const selectedYear = selectedMonth.getFullYear();
+  const selectedMonthIdx = selectedMonth.getMonth();
+  const nowRef = new Date();
+  const isCurrentMonth =
+    selectedYear === nowRef.getFullYear() && selectedMonthIdx === nowRef.getMonth();
+  const selectedMonthLongLabel = selectedMonth.toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+  const selectedMonthName = selectedMonth.toLocaleDateString("en-US", {
+    month: "long",
+  });
+
+  const shiftMonth = useCallback((delta: number) => {
+    setSelectedMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    setPage(1);
+    setSelectedBucketIdx(null);
+  }, []);
+
+  const resetToCurrentMonth = useCallback(() => {
+    const now = new Date();
+    setSelectedMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    setPage(1);
+    setSelectedBucketIdx(null);
+  }, []);
+
+  const monthActivities = useMemo(() => {
+    const ref = monthSpending.referenceDate;
+    return activities.filter((item) => {
+      const d = getActivityDate(item, ref);
+      return d.getFullYear() === selectedYear && d.getMonth() === selectedMonthIdx;
+    });
+  }, [activities, monthSpending.referenceDate, selectedYear, selectedMonthIdx]);
+
   const visibleWalletChips = useMemo(
     () => wallets.filter((w) => !w.isHidden),
     [wallets]
@@ -1893,7 +1931,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
 
   const filteredActivities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return activities.filter((item) => {
+    return monthActivities.filter((item) => {
       if (typeFilter === "Expenses" && !isExpenseActivity(item)) return false;
       if (typeFilter === "Income" && !isIncomeActivity(item)) return false;
       if (typeFilter === "Transfers" && !isTransferActivity(item)) return false;
@@ -1927,7 +1965,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       return true;
     });
   }, [
-    activities,
+    monthActivities,
     wallets,
     typeFilter,
     activeCategory,
@@ -1968,24 +2006,19 @@ export const ActivityScreen = React.memo(function ActivityScreen({
   );
 
   const activityMonthFlow = useMemo(() => {
-    const now = monthSpending.referenceDate;
-    const month = now.getMonth();
-    const year = now.getFullYear();
     let earned = 0;
-    for (const item of activities) {
-      if (!isIncomeActivity(item)) continue;
+    let spent = 0;
+    for (const item of monthActivities) {
       if (getDisplayActivityWallet(item, wallets).isHidden) continue;
-      const d = getActivityDate(item, now);
-      if (d.getMonth() === month && d.getFullYear() === year) {
-        earned += item.amount;
-      }
+      if (isIncomeActivity(item)) earned += item.amount;
+      else if (isExpenseActivity(item)) spent += Math.abs(item.amount);
     }
     return {
       earned,
-      spent: monthSpending.spent,
-      label: monthSpending.monthLabel,
+      spent,
+      label: selectedMonthName,
     };
-  }, [activities, wallets, monthSpending]);
+  }, [monthActivities, wallets, selectedMonthName]);
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -2005,7 +2038,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
     });
     anim.start();
     return () => anim.stop();
-  }, [isActive, range, barProgress, activities.length]);
+  }, [isActive, range, barProgress, monthActivities.length, selectedYear, selectedMonthIdx]);
 
   const visiblePages = useMemo<(number | "dots-l" | "dots-r")[]>(() => {
     if (totalPages <= 5) {
@@ -2023,27 +2056,31 @@ export const ActivityScreen = React.memo(function ActivityScreen({
 
   const totalOut = useMemo(
     () =>
-      activities
+      monthActivities
         .filter(isExpenseActivity)
         .reduce((sum, a) => sum + Math.abs(a.amount), 0),
-    [activities]
+    [monthActivities]
   );
 
   const totalIn = useMemo(
     () =>
-      activities
+      monthActivities
         .filter(isIncomeActivity)
         .reduce((sum, a) => sum + a.amount, 0),
-    [activities]
+    [monthActivities]
   );
 
   const chartData = useMemo(() => {
-    const now = new Date();
+    const now = monthSpending.referenceDate;
+    const anchorMonth = new Date(selectedYear, selectedMonthIdx, 1);
+    const weekAnchor = isCurrentMonth
+      ? now
+      : new Date(selectedYear, selectedMonthIdx + 1, 0);
     const buckets: { key: string; label: string; income: number; expense: number }[] = [];
 
     if (range === "Month") {
       for (let offset = 5; offset >= 0; offset--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+        const d = new Date(anchorMonth.getFullYear(), anchorMonth.getMonth() - offset, 1);
         const key = `${d.getFullYear()}-${d.getMonth()}`;
         const label = d.toLocaleDateString("en-US", { month: "short" });
         buckets.push({ key, label, income: 0, expense: 0 });
@@ -2059,7 +2096,11 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       }
     } else {
       for (let offset = 5; offset >= 0; offset--) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+        const d = new Date(
+          weekAnchor.getFullYear(),
+          weekAnchor.getMonth(),
+          weekAnchor.getDate() - offset
+        );
         const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
         const label = d.toLocaleDateString("en-US", { weekday: "short" });
         buckets.push({ key, label, income: 0, expense: 0 });
@@ -2093,7 +2134,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       outPct: b.expense > 0 ? Math.max(5, Math.round((b.expense / yMax) * 100)) : 0,
     }));
     return { gridLabels, bars };
-  }, [activities, range]);
+  }, [activities, range, monthSpending.referenceDate, selectedYear, selectedMonthIdx, isCurrentMonth]);
 
   const categoryCards = useMemo(() => {
     const totals = new Map<string, { icon: string; label: string; amount: number }>();
@@ -2102,7 +2143,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       for (const def of DEFAULT_EXPENSE_CATEGORIES) {
         totals.set(def.label, { icon: def.icon, label: def.label, amount: 0 });
       }
-      for (const item of activities) {
+      for (const item of monthActivities) {
         if (isTransferActivity(item)) {
           const cur = totals.get("Transfers")!;
           cur.amount += Math.abs(item.amount);
@@ -2124,7 +2165,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
       for (const def of DEFAULT_INCOME_CATEGORIES) {
         totals.set(def.label, { icon: def.icon, label: def.label, amount: 0 });
       }
-      for (const item of activities) {
+      for (const item of monthActivities) {
         if (isIncomeActivity(item)) {
           const label = item.kind || "Support";
           const existing = totals.get(label);
@@ -2142,13 +2183,13 @@ export const ActivityScreen = React.memo(function ActivityScreen({
     }
 
     return Array.from(totals.values()).sort((a, b) => b.amount - a.amount);
-  }, [activities, categoryMode]);
+  }, [monthActivities, categoryMode]);
 
   const breakdownDonut = useMemo(() => {
     const isIncome = categoryMode === "Income";
     const byCat = new Map<string, number>();
     let total = 0;
-    for (const item of activities) {
+    for (const item of monthActivities) {
       if (isIncome ? !isIncomeActivity(item) : !isExpenseActivity(item)) continue;
       const amt = Math.abs(item.amount);
       total += amt;
@@ -2176,7 +2217,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
         color: shades[idx] ?? shades[3],
       })),
     };
-  }, [activities, categoryMode, theme.leather.accent, theme.positive]);
+  }, [monthActivities, categoryMode, theme.leather.accent, theme.positive]);
 
   const activeBucket =
     selectedBucketIdx !== null ? chartData.bars[selectedBucketIdx] : undefined;
@@ -2287,8 +2328,8 @@ export const ActivityScreen = React.memo(function ActivityScreen({
         </View>
 
         <View style={[styles.heroBalanceBlock, { marginTop: 10, gap: 2 }]}>
-          <Text style={[styles.heroHeaderLabel, { color: theme.heroMuted, opacity: 1 }]}>{mode === "overview" ? "Total expenses" : "Your activity"}</Text>
-          {mode === "overview" ? <Amount value={totalOut} hidden={hidden} size="md" color={theme.heroInk} /> : <Text style={[styles.heroHeaderTitle, { color: theme.heroInk, fontSize: 21 }]}>{activities.length} {activities.length === 1 ? "transaction" : "transactions"}</Text>}
+          <Text style={[styles.heroHeaderLabel, { color: theme.heroMuted, opacity: 1 }]}>{mode === "overview" ? `${selectedMonthName} expenses` : `${selectedMonthName} activity`}</Text>
+          {mode === "overview" ? <Amount value={totalOut} hidden={hidden} size="md" color={theme.heroInk} /> : <Text style={[styles.heroHeaderTitle, { color: theme.heroInk, fontSize: 21 }]}>{monthActivities.length} {monthActivities.length === 1 ? "transaction" : "transactions"}</Text>}
         </View>
 
         <HeroMonthlyFlowRow
@@ -2300,6 +2341,69 @@ export const ActivityScreen = React.memo(function ActivityScreen({
           compact
         />
       </HeroHeaderSurface>
+
+      {/* Stitched Month Switcher (Activity & Overview) */}
+      <View
+        style={[
+          styles.monthSwitcher,
+          {
+            overflow: "hidden",
+            backgroundColor: theme.card,
+            borderColor: hexToRgba(theme.leather.accent, 0.24),
+          },
+          cardShadow(theme.dark),
+        ]}
+      >
+        <LightLeatherSurface theme={theme} radius={16} />
+        <Pressable
+          onPress={() => shiftMonth(-1)}
+          accessibilityRole="button"
+          accessibilityLabel="Previous month"
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.monthArrowBtn,
+            {
+              backgroundColor: hexToRgba(theme.leather.accent, theme.dark ? 0.22 : 0.1),
+              borderColor: hexToRgba(theme.leather.accent, 0.22),
+              transform: [{ scale: pressed ? 0.92 : 1 }],
+            },
+          ]}
+        >
+          <Icon name="back" size={16} color={theme.leather.accent} />
+        </Pressable>
+
+        <Pressable
+          onPress={isCurrentMonth ? undefined : resetToCurrentMonth}
+          disabled={isCurrentMonth}
+          style={styles.monthLabelWrap}
+        >
+          <Text style={[styles.monthLabelText, { color: theme.ink }]} numberOfLines={1}>
+            {selectedMonthLongLabel}
+          </Text>
+          {!isCurrentMonth ? (
+            <Text style={[styles.monthResetHint, { color: theme.leather.accent }]}>
+              Tap for current month
+            </Text>
+          ) : null}
+        </Pressable>
+
+        <Pressable
+          onPress={() => shiftMonth(1)}
+          accessibilityRole="button"
+          accessibilityLabel="Next month"
+          hitSlop={6}
+          style={({ pressed }) => [
+            styles.monthArrowBtn,
+            {
+              backgroundColor: hexToRgba(theme.leather.accent, theme.dark ? 0.22 : 0.1),
+              borderColor: hexToRgba(theme.leather.accent, 0.22),
+              transform: [{ scale: pressed ? 0.92 : 1 }],
+            },
+          ]}
+        >
+          <Icon name="chevron" size={16} color={theme.leather.accent} />
+        </Pressable>
+      </View>
 
       {mode === "overview" ? <>
         {/* Stitched Dark Leather Cashflow Chart */}
@@ -2605,12 +2709,13 @@ export const ActivityScreen = React.memo(function ActivityScreen({
           >
             <LightLeatherSurface theme={theme} radius={18} />
             {monthlyBudget && monthlyBudget > 0 ? (() => {
+              const spentForMonth = activityMonthFlow.spent;
               const pct = Math.min(
                 100,
-                Math.round((monthSpending.spent / monthlyBudget) * 100)
+                Math.round((spentForMonth / monthlyBudget) * 100)
               );
-              const rawRatio = monthSpending.spent / monthlyBudget;
-              const remaining = monthlyBudget - monthSpending.spent;
+              const rawRatio = spentForMonth / monthlyBudget;
+              const remaining = monthlyBudget - spentForMonth;
               const overBudget = remaining < 0;
 
               return (
@@ -2618,12 +2723,12 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                   <View style={styles.budgetTopRow}>
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.budgetTitle, { color: theme.ink }]}>
-                        {monthSpending.monthLabel} spending budget
+                        {selectedMonthName} spending budget
                       </Text>
                       <Text style={[styles.budgetSub, { color: theme.muted }]}>
                         {hidden
                           ? "•••• spent of ••••"
-                          : `${money(monthSpending.spent)} spent of ${money(monthlyBudget)}`}
+                          : `${money(spentForMonth)} spent of ${money(monthlyBudget)}`}
                       </Text>
                     </View>
                     <View
@@ -2697,7 +2802,7 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                     Monthly spending budget
                   </Text>
                   <Text style={[styles.budgetSub, { color: theme.muted }]}>
-                    Set a {monthSpending.monthLabel} spending target to track pace
+                    Set a {selectedMonthName} spending target to track pace
                   </Text>
                 </View>
                 <View
@@ -3147,13 +3252,36 @@ export const ActivityScreen = React.memo(function ActivityScreen({
                 <Icon name="activity" size={22} color={theme.leather.accent} />
               </View>
               <Text style={[styles.emptyStateTitle, { color: theme.ink }]}>
-                {activities.length === 0 ? "No transactions yet" : "No matching transactions"}
+                {activities.length === 0
+                  ? "No transactions yet"
+                  : monthActivities.length === 0
+                    ? `No transactions in ${selectedMonthLongLabel}`
+                    : "No matching transactions"}
               </Text>
               <Text style={[styles.emptyStateSub, { color: theme.muted }]}>
                 {activities.length === 0
                   ? "Add a wallet and log your first expense or income."
-                  : "Try clearing the filter or add a new transaction."}
+                  : monthActivities.length === 0
+                    ? "Use the arrows above to browse another month."
+                    : "Try clearing the filter or add a new transaction."}
               </Text>
+              {activities.length > 0 && monthActivities.length === 0 && !isCurrentMonth ? (
+                <Pressable
+                  onPress={resetToCurrentMonth}
+                  style={({ pressed }) => [
+                    styles.monthEmptyResetBtn,
+                    {
+                      backgroundColor: theme.leather.colors[1],
+                      borderColor: theme.leather.edge,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={styles.monthEmptyResetText}>
+                    Back to current month
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           )}
 
@@ -5207,6 +5335,57 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     marginBottom: 10,
+  },
+  monthSwitcher: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 12,
+    gap: 8,
+  },
+  monthArrowBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthLabelWrap: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  monthLabelText: {
+    fontFamily: "Poppins_700Bold",
+    fontSize: 14.5,
+    lineHeight: 19,
+    includeFontPadding: false,
+  },
+  monthResetHint: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 10,
+    lineHeight: 13,
+    includeFontPadding: false,
+    marginTop: 1,
+  },
+  monthEmptyResetBtn: {
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  monthEmptyResetText: {
+    fontFamily: "Poppins_600SemiBold",
+    fontSize: 12,
+    color: "#ffffff",
+    includeFontPadding: false,
   },
   activityFilterBtn: {
     width: 46,
