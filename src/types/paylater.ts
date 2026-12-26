@@ -23,10 +23,10 @@ export const PAYLATER_PRESETS: PayLaterPreset[] = [
   { key: "spaylater", name: "SPayLater", short: "SP", accent: "#ee4d2d", ink: "#ffffff" },
   { key: "lazpaylater", name: "LazPayLater", short: "LZ", accent: "#1a237e", ink: "#ffffff" },
   { key: "tiktokpaylater", name: "TikTok PayLater", short: "TT", accent: "#111827", ink: "#ffffff" },
-  { key: "atome", name: "Atome", short: "AT", accent: "#b4e300", ink: "#14201a" },
+  { key: "atome", name: "Atome", short: "AT", accent: "#f0ff5f", ink: "#000000" },
   { key: "ggives", name: "GGives", short: "GG", accent: "#007dfe", ink: "#ffffff" },
   { key: "billease", name: "BillEase", short: "BE", accent: "#0284c7", ink: "#ffffff" },
-  { key: "luvit", name: "Luvit", short: "LV", accent: "#e11d48", ink: "#ffffff" },
+  { key: "luvit", name: "Luvit", short: "LV", accent: "#2d3b37", ink: "#98f112" },
   { key: "salmon", name: "Salmon", short: "SM", accent: "#fa7268", ink: "#ffffff" },
   { key: "custom", name: "Custom", short: "PL", accent: "#475569", ink: "#ffffff" },
 ];

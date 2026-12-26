@@ -631,22 +631,24 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                     Number.isFinite(totalM) && totalM > 0
                       ? ` · ${Number.isFinite(paidM) && paidM > 0 ? Math.min(totalM, Math.round(paidM)) : 0}/${Math.round(totalM)} mos`
                       : "";
-                  const isAtome = activePreset.key === "atome";
-                  const heroInk = isAtome ? "#14201a" : "#ffffff";
-                  const heroSub = isAtome
-                    ? "rgba(20, 32, 26, 0.72)"
-                    : "rgba(255, 255, 255, 0.76)";
-                  const pillBg = isAtome
-                    ? "rgba(20, 32, 26, 0.12)"
-                    : "rgba(255, 255, 255, 0.18)";
+                  const isLightBg = activePreset.key === "atome";
+                  const heroInk = activePreset.ink;
+                  const heroSub = isLightBg
+                    ? "rgba(0, 0, 0, 0.68)"
+                    : "rgba(255, 255, 255, 0.78)";
+                  const pillBg = isLightBg
+                    ? "rgba(0, 0, 0, 0.10)"
+                    : activePreset.key === "luvit"
+                      ? "rgba(152, 241, 18, 0.16)"
+                      : "rgba(255, 255, 255, 0.18)";
                   return (
                     <View
                       style={[
                         styles.editorHero,
                         {
                           backgroundColor: activePreset.accent,
-                          borderColor: isAtome
-                            ? "rgba(20, 32, 26, 0.18)"
+                          borderColor: isLightBg
+                            ? "rgba(0, 0, 0, 0.14)"
                             : "rgba(255, 255, 255, 0.18)",
                         },
                         cardShadow(theme.dark),
