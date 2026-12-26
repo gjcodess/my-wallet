@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   BackHandler,
@@ -28,9 +28,7 @@ import {
   type ThemeColors,
 } from "./SharedUI";
 
-type WidgetInfo = {
-  id: string;
-  name: string;
+type WidgetVariant = {
   size: "4×2" | "2×2";
   isSquare: boolean;
   preview: ImageSourcePropType;
@@ -38,75 +36,89 @@ type WidgetInfo = {
   highlights: string[];
 };
 
-const WIDGETS: WidgetInfo[] = [
+type WidgetGroup = {
+  id: string;
+  name: string;
+  variants: WidgetVariant[];
+};
+
+const WIDGET_GROUPS: WidgetGroup[] = [
   {
     id: "quick-log",
     name: "Quick Log",
-    size: "4×2",
-    isSquare: false,
-    preview: require("../../assets/widgets/widget_preview_quick_log.webp"),
-    description:
-      "See your total available funds and jump straight into logging an expense or launching the AI Quick Log overlay without opening the full app.",
-    highlights: [
-      "Live balance & card count",
-      "+ Log and AI Quick Log buttons",
-      "Independent eye toggle",
-    ],
-  },
-  {
-    id: "quick-log-compact",
-    name: "Quick Log Compact",
-    size: "2×2",
-    isSquare: true,
-    preview: require("../../assets/widgets/widget_preview_quick_log_compact.webp"),
-    description:
-      "A smaller square version of Quick Log designed to fit neatly beside app icons while keeping instant expense and AI shortcuts within reach.",
-    highlights: [
-      "Compact 2×2 footprint",
-      "Instant + Log & AI buttons",
-      "Independent eye toggle",
+    variants: [
+      {
+        size: "4×2",
+        isSquare: false,
+        preview: require("../../assets/widgets/widget_preview_quick_log.webp"),
+        description:
+          "See your total available funds and jump straight into logging an expense or launching the AI Quick Log overlay without opening the full app.",
+        highlights: [
+          "Live balance & card count",
+          "+ Log and AI Quick Log buttons",
+          "Independent eye toggle",
+        ],
+      },
+      {
+        size: "2×2",
+        isSquare: true,
+        preview: require("../../assets/widgets/widget_preview_quick_log_compact.webp"),
+        description:
+          "A smaller square version of Quick Log designed to fit neatly beside app icons while keeping instant expense and AI shortcuts within reach.",
+        highlights: [
+          "Compact 2×2 footprint",
+          "Instant + Log & AI buttons",
+          "Independent eye toggle",
+        ],
+      },
     ],
   },
   {
     id: "monthly-pulse",
     name: "Monthly Pulse",
-    size: "4×2",
-    isSquare: false,
-    preview: require("../../assets/widgets/widget_preview_monthly_pulse.webp"),
-    description:
-      "Track how your month is pacing at a glance with today's spending, monthly net cashflow, savings rate, and a live budget progress bar.",
-    highlights: [
-      "Spent today & monthly net",
-      "Savings rate percentage",
-      "Monthly budget progress bar",
-    ],
-  },
-  {
-    id: "monthly-pulse-compact",
-    name: "Monthly Pulse Compact",
-    size: "2×2",
-    isSquare: true,
-    preview: require("../../assets/widgets/widget_preview_monthly_pulse_compact.webp"),
-    description:
-      "A square glanceable summary of today's spend, monthly net, and budget status for clean minimal home screens.",
-    highlights: [
-      "Compact 2×2 summary",
-      "Spent today & net cashflow",
-      "Quick budget status bar",
+    variants: [
+      {
+        size: "4×2",
+        isSquare: false,
+        preview: require("../../assets/widgets/widget_preview_monthly_pulse.webp"),
+        description:
+          "Track how your month is pacing at a glance with today's spending, monthly net cashflow, savings rate, and a live budget progress bar.",
+        highlights: [
+          "Spent today & monthly net",
+          "Savings rate percentage",
+          "Monthly budget progress bar",
+        ],
+      },
+      {
+        size: "2×2",
+        isSquare: true,
+        preview: require("../../assets/widgets/widget_preview_monthly_pulse_compact.webp"),
+        description:
+          "A square glanceable summary of today's spend, monthly net, and budget status for clean minimal home screens.",
+        highlights: [
+          "Compact 2×2 summary",
+          "Spent today & net cashflow",
+          "Quick budget status bar",
+        ],
+      },
     ],
   },
   {
     id: "wallets-stack",
     name: "Wallets Stack",
-    size: "4×2",
-    isSquare: false,
-    preview: require("../../assets/widgets/widget_preview_wallets_stack.webp"),
-    description:
-      "Brings your Pitaka leather wallet straight to the home screen, showing your front 3 cards with their white brand wordmarks and live balances.",
-    highlights: [
-      "Matches your front 3 app cards",
-      "Stitched leather depth & wordmarks",
-      "Total funds pocket + eye toggle",
+    variants: [
+      {
+        size: "4×2",
+        isSquare: false,
+        preview: require("../../assets/widgets/widget_preview_wallets_stack.webp"),
+        description:
+          "Brings your Pitaka leather wallet straight to the home screen, showing your front 3 cards with their white brand wordmarks and live balances.",
+        highlights: [
+          "Matches your front 3 app cards",
+          "Stitched leather depth & wordmarks",
+          "Total funds pocket + eye toggle",
+        ],
+      },
     ],
   },
 ];
@@ -115,19 +127,175 @@ const HOW_TO_STEPS = [
   {
     step: "1",
     title: "Long-press your home screen",
-    detail: "Tap and hold any empty spot on your Android home screen until the menu pops up.",
+    detail:
+      "Tap and hold any empty spot on your Android home screen until the menu pops up.",
   },
   {
     step: "2",
     title: "Open Widgets & find Pitaka",
-    detail: "Tap Widgets, then scroll down or search for \"Pitaka\" to view all 5 widget styles.",
+    detail:
+      'Tap Widgets, then scroll down or search for "Pitaka" to view all 5 widget styles.',
   },
   {
     step: "3",
     title: "Drag & drop onto your screen",
-    detail: "Hold any widget preview and drag it onto your home screen. Tap its eye icon anytime to hide or show amounts independently.",
+    detail:
+      "Hold any widget preview and drag it onto your home screen. Tap its eye icon anytime to hide or show amounts independently.",
   },
 ];
+
+const WidgetGroupCard = React.memo(function WidgetGroupCard({
+  group,
+  theme,
+}: {
+  group: WidgetGroup;
+  theme: ThemeColors;
+}) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const variant = group.variants[selectedIdx] ?? group.variants[0];
+  const hasMultiple = group.variants.length > 1;
+
+  return (
+    <View
+      style={[
+        styles.widgetCard,
+        {
+          backgroundColor: theme.card,
+          borderColor: hexToRgba(theme.leather.accent, 0.24),
+        },
+        cardShadow(theme.dark),
+      ]}
+    >
+      <LightLeatherSurface theme={theme} radius={20} />
+
+      <View style={styles.widgetTopRow}>
+        <Text style={[styles.widgetName, { color: theme.ink }]} numberOfLines={1}>
+          {group.name}
+        </Text>
+
+        {hasMultiple ? (
+          <View
+            style={[
+              styles.sizeToggleTrack,
+              {
+                backgroundColor: theme.dark
+                  ? "rgba(0, 0, 0, 0.28)"
+                  : "rgba(18, 20, 20, 0.08)",
+                borderColor: hexToRgba(theme.leather.accent, 0.22),
+              },
+            ]}
+          >
+            {group.variants.map((v, idx) => {
+              const active = idx === selectedIdx;
+              return (
+                <Pressable
+                  key={v.size}
+                  onPress={() => setSelectedIdx(idx)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${group.name} ${v.size}`}
+                  style={[
+                    styles.sizeToggleBtn,
+                    active && {
+                      backgroundColor: theme.leather.colors[1],
+                      borderColor: theme.leather.edge,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.sizeToggleText,
+                      { color: active ? "#ffffff" : theme.muted },
+                    ]}
+                  >
+                    {v.size}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.sizePill,
+              {
+                backgroundColor: theme.leather.colors[1],
+                borderColor: theme.leather.edge,
+              },
+            ]}
+          >
+            <Text style={styles.sizePillText}>{variant.size}</Text>
+          </View>
+        )}
+      </View>
+
+      <View
+        style={[
+          styles.previewFrame,
+          {
+            backgroundColor: theme.dark
+              ? "rgba(0, 0, 0, 0.24)"
+              : "rgba(18, 20, 20, 0.05)",
+            borderColor: hexToRgba(theme.leather.accent, 0.14),
+          },
+        ]}
+      >
+        <Image
+          source={variant.preview}
+          resizeMode="contain"
+          style={[
+            styles.previewImg,
+            variant.isSquare ? styles.previewImgSquare : styles.previewImgWide,
+          ]}
+        />
+      </View>
+
+      <Text style={[styles.widgetDesc, { color: theme.muted }]}>
+        {variant.description}
+      </Text>
+
+      <View style={styles.highlightsList}>
+        {variant.highlights.map((hl) => (
+          <View key={hl} style={styles.highlightRow}>
+            <Icon
+              name="check"
+              size={13}
+              strokeWidth={2.5}
+              color={theme.leather.accent}
+            />
+            <Text style={[styles.highlightText, { color: theme.ink }]}>
+              {hl}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {hasMultiple ? (
+        <View style={styles.dotsRow}>
+          {group.variants.map((v, idx) => {
+            const active = idx === selectedIdx;
+            return (
+              <Pressable
+                key={v.size}
+                onPress={() => setSelectedIdx(idx)}
+                hitSlop={8}
+                style={[
+                  styles.dot,
+                  {
+                    width: active ? 18 : 6,
+                    backgroundColor: active
+                      ? theme.leather.accent
+                      : hexToRgba(theme.leather.accent, 0.25),
+                  },
+                ]}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+});
 
 export const WidgetsGuideModal = React.memo(function WidgetsGuideModal({
   theme,
@@ -287,7 +455,7 @@ export const WidgetsGuideModal = React.memo(function WidgetsGuideModal({
                   <View style={{ flex: 1 }}>
                     <Text style={styles.howToTitle}>How to add a widget</Text>
                     <Text style={[styles.howToSub, { color: theme.heroMuted }]}>
-                      Android home screen · 5 widgets available
+                      Android home screen · 5 widgets in 3 styles
                     </Text>
                   </View>
                 </View>
@@ -316,81 +484,11 @@ export const WidgetsGuideModal = React.memo(function WidgetsGuideModal({
 
               {/* Widgets Gallery */}
               <Text style={[styles.sectionHeading, { color: theme.muted }]}>
-                AVAILABLE WIDGETS ({WIDGETS.length})
+                AVAILABLE WIDGETS (3 STYLES · 2 SIZES)
               </Text>
 
-              {WIDGETS.map((w) => (
-                <View
-                  key={w.id}
-                  style={[
-                    styles.widgetCard,
-                    {
-                      backgroundColor: theme.card,
-                      borderColor: hexToRgba(theme.leather.accent, 0.24),
-                    },
-                    cardShadow(theme.dark),
-                  ]}
-                >
-                  <LightLeatherSurface theme={theme} radius={20} />
-
-                  <View style={styles.widgetTopRow}>
-                    <Text style={[styles.widgetName, { color: theme.ink }]} numberOfLines={1}>
-                      {w.name}
-                    </Text>
-                    <View
-                      style={[
-                        styles.sizePill,
-                        {
-                          backgroundColor: theme.leather.colors[1],
-                          borderColor: theme.leather.edge,
-                        },
-                      ]}
-                    >
-                      <Text style={styles.sizePillText}>{w.size}</Text>
-                    </View>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.previewFrame,
-                      {
-                        backgroundColor: theme.dark
-                          ? "rgba(0, 0, 0, 0.24)"
-                          : "rgba(18, 20, 20, 0.05)",
-                        borderColor: hexToRgba(theme.leather.accent, 0.14),
-                      },
-                    ]}
-                  >
-                    <Image
-                      source={w.preview}
-                      resizeMode="contain"
-                      style={[
-                        styles.previewImg,
-                        w.isSquare ? styles.previewImgSquare : styles.previewImgWide,
-                      ]}
-                    />
-                  </View>
-
-                  <Text style={[styles.widgetDesc, { color: theme.muted }]}>
-                    {w.description}
-                  </Text>
-
-                  <View style={styles.highlightsList}>
-                    {w.highlights.map((hl) => (
-                      <View key={hl} style={styles.highlightRow}>
-                        <Icon
-                          name="check"
-                          size={13}
-                          strokeWidth={2.5}
-                          color={theme.leather.accent}
-                        />
-                        <Text style={[styles.highlightText, { color: theme.ink }]}>
-                          {hl}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
+              {WIDGET_GROUPS.map((group) => (
+                <WidgetGroupCard key={group.id} group={group} theme={theme} />
               ))}
 
               {/* Tip footer */}
@@ -594,6 +692,26 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     includeFontPadding: false,
   },
+  sizeToggleTrack: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 3,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 2,
+  },
+  sizeToggleBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  sizeToggleText: {
+    fontFamily: "Poppins_700Bold",
+    fontSize: 11,
+    includeFontPadding: false,
+  },
   sizePill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -643,6 +761,17 @@ const styles = StyleSheet.create({
     fontFamily: "Poppins_500Medium",
     fontSize: 12,
     includeFontPadding: false,
+  },
+  dotsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  dot: {
+    height: 6,
+    borderRadius: 3,
   },
   tipBox: {
     flexDirection: "row",
