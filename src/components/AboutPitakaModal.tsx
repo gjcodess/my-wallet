@@ -23,7 +23,7 @@ import {
 } from "./SharedUI";
 
 const PITAKA_TITLE_WHITE = require("../../assets/brand/pitaka-title-white.webp");
-const PITAKA_MARK_WHITE = require("../../assets/brand/pitaka-mark-white.webp");
+const PITAKA_MARK_WHITE = require("../../assets/brand/pitaka-wallet-mark-white.webp");
 
 const APP_VERSION = "1.0.0";
 
@@ -42,11 +42,15 @@ const PATCH_NOTES: ReleaseNote[] = [
     label: "Latest release",
     summary: "Crafted offline-first personal finance wallet.",
     items: [
-      "Tactile leather wallet pockets for Cash, E-Wallets, and Bank accounts with 6 customizable leather finishes.",
-      "Embroidered Pitaka wordmark, matching section headers, and an interactive 4-slide onboarding tour.",
-      "Fast expense, income, and wallet-to-wallet transfer logging with receipt photo attachments.",
-      "Monthly and per-category budgets, visual category treemaps, and wallet distribution insights.",
-      "Recurring schedules, PayLater bill tracking, 4-digit PIN & biometric lock, and JSON backup & restore.",
+      "Tactile leather wallet pockets for Cash, E-Wallets, and Bank accounts with 9 customizable leather finishes (Onyx default, Midnight, Saddle, Evergreen, Oxblood, Cognac, Slate, Plum, and Olive).",
+      "White WebP brand wordmarks across 25 wallet & bank cards, 8 PayLater providers, splash screens, and home-screen widgets.",
+      "Hold-to-peek Flash Card animation for instant balance & monthly flow previews straight from any wallet stack.",
+      "5 Android home-screen widgets (Quick Log & Monthly Pulse in 4×2/2×2 plus Wallets Stack) with independent balance eye toggles and an in-app Widgets guide.",
+      "Optional AI Quick Log with floating widget overlay, offline warning drawer, and automatic detection of custom categories.",
+      "45 pre-built expense & income categories with add, edit, icon picker, and safe delete with transaction reassignment.",
+      "Month switcher filtering in both Activity and Overview tabs, monthly & category budgets, treemaps, and unified stitched header docks.",
+      "Redesigned Bills & Paydays and PayLater managers with live preview cards, 30-day summaries, and brand-colored wordmarks.",
+      "Animated stitched-wallet launch & onboarding welcome splash, 4-digit PIN & biometric lock, receipt photos, and JSON backup & restore.",
     ],
   },
 ];

@@ -554,13 +554,14 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                   styles.closeBtn,
                   {
                     overflow: "hidden",
-                    backgroundColor: theme.card,
-                    borderColor: hexToRgba(theme.leather.accent, 0.26),
+                    backgroundColor: theme.leather.colors[1],
+                    borderColor: theme.leather.edge,
                   },
+                  cardShadow(theme.dark),
                 ]}
               >
-                <LightLeatherSurface theme={theme} radius={16} />
-                <Text style={[styles.closeBtnText, { color: theme.ink }]}>
+                <DarkLeatherSurface theme={theme} radius={16} />
+                <Text style={[styles.closeBtnText, { color: "#ffffff" }]}>
                   Done
                 </Text>
               </ScalePressable>
