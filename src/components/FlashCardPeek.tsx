@@ -17,7 +17,7 @@ import {
   View,
 } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
-import { resolveWalletCardDesign } from "../data/walletPresets";
+import { resolveWalletCardDesign, resolveWalletWordmark } from "../data/walletPresets";
 import { money, tonePalette, Wallet } from "../types/wallet";
 import { Icon } from "./Icon";
 import { TexturedGradientSurface } from "./SharedUI";
@@ -64,6 +64,7 @@ const FlashCardFace = React.memo(function FlashCardFace({
   const fadeId = "flashFade" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const palette = tonePalette[wallet.tone] || tonePalette.blue;
   const design = resolveWalletCardDesign(wallet.logoKey, wallet.name);
+  const wordmark = resolveWalletWordmark(wallet.logoKey, wallet.name);
   const ink = design?.ink ?? palette.ink;
   const isLightInk = ink === "#ffffff";
   const flowPillBg = isLightInk ? "rgba(8, 12, 20, 0.42)" : "rgba(255, 255, 255, 0.72)";
@@ -107,19 +108,37 @@ const FlashCardFace = React.memo(function FlashCardFace({
       </Svg>
 
       <View style={styles.content}>
-        {/* Top Row: Logo + Name */}
+        {/* Top Row: Wordmark Logo (or Icon + Name fallback) */}
         <View style={styles.topRow}>
-          <WalletLogoBadge
-            logoKey={wallet.logoKey}
-            name={wallet.name}
-            mark={wallet.mark}
-            size={28}
-            radius={8}
-            ink={ink}
-          />
-          <Text style={[styles.cardName, { color: ink }]} numberOfLines={1}>
-            {wallet.name}
-          </Text>
+          {wordmark ? (
+            <View style={styles.wordmarkWrap}>
+              <Image
+                source={wordmark.source}
+                resizeMode="contain"
+                fadeDuration={0}
+                tintColor={ink}
+                style={{
+                  height: 24,
+                  width: Math.min(185, 24 * wordmark.ratio),
+                  maxWidth: "100%",
+                }}
+              />
+            </View>
+          ) : (
+            <>
+              <WalletLogoBadge
+                logoKey={wallet.logoKey}
+                name={wallet.name}
+                mark={wallet.mark}
+                size={28}
+                radius={8}
+                ink={ink}
+              />
+              <Text style={[styles.cardName, { color: ink }]} numberOfLines={1}>
+                {wallet.name}
+              </Text>
+            </>
+          )}
           <Text style={[styles.currencyTag, { color: ink }]}>PHP</Text>
         </View>
 
@@ -633,6 +652,12 @@ const styles = StyleSheet.create({
     fontSize: 16.5,
     lineHeight: 21,
     includeFontPadding: false,
+  },
+  wordmarkWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "flex-start",
+    paddingRight: 8,
   },
   currencyTag: {
     fontFamily: "Poppins_700Bold",

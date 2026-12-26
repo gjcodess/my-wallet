@@ -13,6 +13,7 @@ import {
   resolveWalletCardDesign,
   resolveWalletLogo,
   resolveWalletPrintmark,
+  resolveWalletWordmark,
 } from "../data/walletPresets";
 import { splitMoney, tonePalette, Wallet } from "../types/wallet";
 import { FolderSurface } from "./FolderSurface";
@@ -150,6 +151,7 @@ export const WalletFolder = React.memo(function WalletFolder({
 }) {
   const palette = tonePalette[wallet.tone] || tonePalette.blue;
   const cardDesign = resolveWalletCardDesign(wallet.logoKey, wallet.name);
+  const wordmark = resolveWalletWordmark(wallet.logoKey, wallet.name);
   const cardBackground = cardDesign?.source;
   const ink = cardDesign ? cardDesign.ink : palette.ink;
   const tabHeight = compact ? 40 : 44;
@@ -201,24 +203,40 @@ export const WalletFolder = React.memo(function WalletFolder({
                 },
               ]}
             >
-              <WalletLogoBadge
-                logoKey={wallet.logoKey}
-                name={wallet.name}
-                mark={wallet.mark}
-                size={31}
-                radius={11}
-                ink={ink}
-                fontSize={10}
-              />
-              <Text
-                style={[
-                  styles.folderName,
-                  { color: ink, fontSize: compact ? 17 : 18 },
-                ]}
-                numberOfLines={1}
-              >
-                {wallet.name}
-              </Text>
+              {wordmark ? (
+                <Image
+                  source={wordmark.source}
+                  resizeMode="contain"
+                  fadeDuration={0}
+                  tintColor={ink}
+                  style={{
+                    height: compact ? 20 : 22,
+                    width: Math.min(compact ? 148 : 165, (compact ? 20 : 22) * wordmark.ratio),
+                    maxWidth: "100%",
+                  }}
+                />
+              ) : (
+                <>
+                  <WalletLogoBadge
+                    logoKey={wallet.logoKey}
+                    name={wallet.name}
+                    mark={wallet.mark}
+                    size={31}
+                    radius={11}
+                    ink={ink}
+                    fontSize={10}
+                  />
+                  <Text
+                    style={[
+                      styles.folderName,
+                      { color: ink, fontSize: compact ? 17 : 18 },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {wallet.name}
+                  </Text>
+                </>
+              )}
             </View>
 
             {/* Folder Notch Menu Button */}

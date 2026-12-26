@@ -69,6 +69,38 @@ export const walletPrintmarkAssets: Record<string, ImageSourcePropType> = {
   ownbank: require("../../assets/printmarks/ownbank.webp"),
 };
 
+export type WalletWordmarkAsset = {
+  source: ImageSourcePropType;
+  ratio: number;
+};
+
+export const walletWordmarkAssets: Record<string, WalletWordmarkAsset> = {
+  gcash: { source: require("../../assets/wordmarks/gcash.webp"), ratio: 4.26 },
+  maya: { source: require("../../assets/wordmarks/maya.webp"), ratio: 3.469 },
+  shopeepay: { source: require("../../assets/wordmarks/shopeepay.webp"), ratio: 5.031 },
+  grabpay: { source: require("../../assets/wordmarks/grabpay.webp"), ratio: 3.969 },
+  coinsph: { source: require("../../assets/wordmarks/coinsph.webp"), ratio: 5.258 },
+  paypal: { source: require("../../assets/wordmarks/paypal.webp"), ratio: 4.094 },
+  wise: { source: require("../../assets/wordmarks/wise.webp"), ratio: 4.385 },
+  bpi: { source: require("../../assets/wordmarks/bpi.webp"), ratio: 2.271 },
+  bdo: { source: require("../../assets/wordmarks/bdo.webp"), ratio: 2.854 },
+  unionbank: { source: require("../../assets/wordmarks/unionbank.webp"), ratio: 4.083 },
+  metrobank: { source: require("../../assets/wordmarks/metrobank.webp"), ratio: 5.427 },
+  rcbc: { source: require("../../assets/wordmarks/rcbc.webp"), ratio: 1.198 },
+  landbank: { source: require("../../assets/wordmarks/landbank.webp"), ratio: 8.26 },
+  securitybank: { source: require("../../assets/wordmarks/securitybank.webp"), ratio: 6.302 },
+  chinabank: { source: require("../../assets/wordmarks/chinabank.webp"), ratio: 5.396 },
+  pnb: { source: require("../../assets/wordmarks/pnb.webp"), ratio: 3.719 },
+  eastwest: { source: require("../../assets/wordmarks/eastwest.webp"), ratio: 5.021 },
+  psbank: { source: require("../../assets/wordmarks/psbank.webp"), ratio: 2.885 },
+  gotyme: { source: require("../../assets/wordmarks/gotyme.webp"), ratio: 3.177 },
+  maribank: { source: require("../../assets/wordmarks/maribank.webp"), ratio: 4.677 },
+  cimb: { source: require("../../assets/wordmarks/cimb.webp"), ratio: 7.188 },
+  tonik: { source: require("../../assets/wordmarks/tonik.webp"), ratio: 3.073 },
+  unobank: { source: require("../../assets/wordmarks/unobank.webp"), ratio: 4.616 },
+  ownbank: { source: require("../../assets/wordmarks/ownbank.webp"), ratio: 7.938 },
+};
+
 export const walletCardBackgroundAssets: Record<string, ImageSourcePropType> = {
   gcash: require("../../assets/cards/gcash.webp"),
   maya: require("../../assets/cards/maya.webp"),
@@ -210,6 +242,15 @@ export function resolveWalletPrintmark(
   const { logoPresetKey, explicitNoLogo } = parseWalletLogoAndBg(logoKey);
   if (explicitNoLogo) return undefined;
   return resolveFromMap(walletPrintmarkAssets, logoPresetKey, walletName);
+}
+
+export function resolveWalletWordmark(
+  logoKey?: string,
+  walletName?: string
+): WalletWordmarkAsset | undefined {
+  const { logoPresetKey, explicitNoLogo } = parseWalletLogoAndBg(logoKey);
+  if (explicitNoLogo) return undefined;
+  return resolveFromMap(walletWordmarkAssets, logoPresetKey, walletName);
 }
 
 export function resolveWalletCardBackground(

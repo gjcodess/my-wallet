@@ -32,7 +32,7 @@ import Svg, {
   Rect,
   Stop,
 } from "react-native-svg";
-import { resolveWalletCardDesign } from "../data/walletPresets";
+import { resolveWalletCardDesign, resolveWalletWordmark } from "../data/walletPresets";
 import { FlashCardOrigin, useFlashCardPeek } from "./FlashCardPeek";
 
 const PITAKA_WALLET_MARK = require("../../assets/brand/pitaka-wallet-mark-white.webp");
@@ -223,6 +223,7 @@ const AccountCard = React.memo(function AccountCard({
   const peekingRef = useRef(false);
   const palette = tonePalette[wallet.tone] || tonePalette.blue;
   const design = resolveWalletCardDesign(wallet.logoKey, wallet.name);
+  const wordmark = resolveWalletWordmark(wallet.logoKey, wallet.name);
   const ink = design?.ink ?? palette.ink;
   const isLightInk = ink === "#ffffff";
   const flowPillBg = isLightInk ? "rgba(8, 12, 20, 0.36)" : "rgba(255, 255, 255, 0.68)";
@@ -293,20 +294,38 @@ const AccountCard = React.memo(function AccountCard({
           <Rect width="100%" height="100%" fill={`url(#${fadeId})`} />
         </Svg>
         <View style={[styles.cardRow, { height: tabHeight }]}>
-          <WalletLogoBadge
-            logoKey={wallet.logoKey}
-            name={wallet.name}
-            mark={wallet.mark}
-            size={19}
-            radius={5}
-            ink={ink}
-          />
-          <Text
-            style={[styles.cardName, { color: ink }]}
-            numberOfLines={1}
-          >
-            {wallet.name}
-          </Text>
+          {wordmark ? (
+            <View style={styles.cardWordmarkWrap}>
+              <Image
+                source={wordmark.source}
+                resizeMode="contain"
+                fadeDuration={0}
+                tintColor={ink}
+                style={{
+                  height: 17,
+                  width: Math.min(138, 17 * wordmark.ratio),
+                  maxWidth: "100%",
+                }}
+              />
+            </View>
+          ) : (
+            <>
+              <WalletLogoBadge
+                logoKey={wallet.logoKey}
+                name={wallet.name}
+                mark={wallet.mark}
+                size={19}
+                radius={5}
+                ink={ink}
+              />
+              <Text
+                style={[styles.cardName, { color: ink }]}
+                numberOfLines={1}
+              >
+                {wallet.name}
+              </Text>
+            </>
+          )}
           <Text style={[styles.cardBalance, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>
             {hidden ? "₱ ••••••" : balance}
           </Text>
@@ -1499,6 +1518,12 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   cardName: { flex: 1, fontFamily: "Poppins_700Bold", fontSize: 12 },
+  cardWordmarkWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "flex-start",
+    paddingRight: 8,
+  },
   cardAmountFade: { position: "absolute", top: 0, left: 0 },
   cardBalance: {
     maxWidth: "46%",
