@@ -99,6 +99,7 @@ export const walletWordmarkAssets: Record<string, WalletWordmarkAsset> = {
   tonik: { source: require("../../assets/wordmarks/tonik.webp"), ratio: 3.073 },
   unobank: { source: require("../../assets/wordmarks/unobank.webp"), ratio: 4.616 },
   ownbank: { source: require("../../assets/wordmarks/ownbank.webp"), ratio: 7.938 },
+  cash: { source: require("../../assets/wordmarks/cash.webp"), ratio: 3.88 },
 };
 
 export const walletCardBackgroundAssets: Record<string, ImageSourcePropType> = {
