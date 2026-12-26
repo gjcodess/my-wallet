@@ -126,7 +126,7 @@ const SLIDES: SlideSpec[] = [
       "Your finances never leave your device. Pick your favorite leather finish, lock with PIN or biometrics, and back up anytime.",
     features: [
       { icon: "shield", text: "Stored locally on device—no cloud required" },
-      { icon: "fingerprint", text: "4-digit PIN & biometric app lock" },
+      { icon: "fingerprint", text: "6-digit PIN & biometric app lock" },
       { icon: "download", text: "One-tap JSON backup & restore" },
     ],
   },

@@ -1707,6 +1707,10 @@ export default function App() {
       setToast("Biometric unlock disabled");
       return;
     }
+    if (!biometricsSupported) {
+      setToast("Set up Fingerprint or Face ID in device settings first");
+      return;
+    }
     try {
       const res = await LocalAuthentication.authenticateAsync({
         promptMessage: "Enable biometric unlock",

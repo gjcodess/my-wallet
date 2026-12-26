@@ -50,7 +50,7 @@ const PATCH_NOTES: ReleaseNote[] = [
       "45 pre-built expense & income categories with add, edit, icon picker, and safe delete with transaction reassignment.",
       "Month switcher filtering in both Activity and Overview tabs, monthly & category budgets, treemaps, and unified stitched header docks.",
       "Redesigned Bills & Paydays and PayLater managers with live preview cards, 30-day summaries, and brand-colored wordmarks.",
-      "Animated stitched-wallet launch & onboarding welcome splash, 4-digit PIN & biometric lock, receipt photos, and JSON backup & restore.",
+      "Animated stitched-wallet launch & onboarding welcome splash, 6-digit PIN & biometric lock, receipt photos, and JSON backup & restore.",
     ],
   },
 ];

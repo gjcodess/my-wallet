@@ -3660,8 +3660,8 @@ export const SettingsScreen = React.memo(function SettingsScreen({
             title="App lock"
             subtitle={
               appLockEnabled
-                ? "4-digit PIN enabled"
-                : "Protect with a 4-digit PIN"
+                ? "6-digit PIN enabled"
+                : "Protect with a 6-digit PIN"
             }
             onPress={onToggleAppLock}
             control={
@@ -3678,25 +3678,26 @@ export const SettingsScreen = React.memo(function SettingsScreen({
             <SettingRow
               icon="edit"
               title="Change PIN"
-              subtitle="Update 4-digit PIN"
+              subtitle="Update 6-digit PIN"
               onPress={onChangeAppLockPin}
-              isLast={!biometricsSupported}
               theme={theme}
             />
           ) : null}
-          {appLockEnabled && biometricsSupported ? (
+          {appLockEnabled ? (
             <SettingRow
               icon="fingerprint"
               title="Biometric unlock"
               subtitle={
-                biometricsEnabled
-                  ? "Fingerprint or Face ID active"
-                  : "Unlock faster with biometrics"
+                !biometricsSupported
+                  ? "Set up Fingerprint or Face ID in device settings"
+                  : biometricsEnabled
+                    ? "Fingerprint or Face ID active"
+                    : "Unlock faster with biometrics"
               }
               onPress={onToggleBiometrics}
               control={
                 <SwitchControl
-                  on={biometricsEnabled}
+                  on={biometricsSupported && biometricsEnabled}
                   onPress={onToggleBiometrics}
                   theme={theme}
                 />

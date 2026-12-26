@@ -23,6 +23,8 @@ import {
 
 export type AppLockMode = "unlock" | "setup" | "change" | "disable";
 
+const PIN_LENGTH = 6;
+
 const PIN_ROWS: string[][] = [
   ["1", "2", "3"],
   ["4", "5", "6"],
@@ -62,7 +64,13 @@ export function AppLockModal({
   const [error, setError] = useState("");
   const shakeX = useRef(new Animated.Value(0)).current;
   const enterAnim = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const dotAnims = useRef([0, 1, 2, 3].map(() => new Animated.Value(0))).current;
+  const targetLength =
+    step === "verify" && expectedPin && expectedPin.length === 4
+      ? 4
+      : PIN_LENGTH;
+  const dotAnims = useRef(
+    Array.from({ length: PIN_LENGTH }, () => new Animated.Value(0))
+  ).current;
   const biometricBusyRef = useRef(false);
 
   const triggerBiometrics = async () => {
@@ -81,7 +89,7 @@ export function AppLockModal({
         onUnlock?.();
       }
     } catch {
-      // Fall back silently to 4-digit PIN keypad
+      // Fall back silently to PIN keypad
     } finally {
       biometricBusyRef.current = false;
     }
@@ -209,11 +217,11 @@ export function AppLockModal({
       setDigits((prev) => prev.slice(0, -1));
       return;
     }
-    if (digits.length >= 4) return;
+    if (digits.length >= targetLength) return;
     const next = `${digits}${key}`;
     setError("");
     setDigits(next);
-    if (next.length === 4) {
+    if (next.length === targetLength) {
       setTimeout(() => evaluatePin(next), 90);
     }
   };
@@ -226,20 +234,20 @@ export function AppLockModal({
       if (step === "enter") return "Choose New PIN";
       return "Confirm New PIN";
     }
-    return step === "enter" ? "Set App Lock PIN" : "Confirm 4-Digit PIN";
+    return step === "enter" ? "Set App Lock PIN" : "Confirm 6-Digit PIN";
   })();
 
   const subText = (() => {
-    if (mode === "unlock") return "Enter your 4-digit PIN to unlock";
+    if (mode === "unlock") return `Enter your ${targetLength}-digit PIN to unlock`;
     if (mode === "disable") return "Enter your PIN to turn off App Lock";
     if (mode === "change") {
-      if (step === "verify") return "Enter your existing 4-digit PIN";
-      if (step === "enter") return "Enter a new 4-digit PIN";
-      return "Re-enter your new 4-digit PIN";
+      if (step === "verify") return `Enter your existing ${targetLength}-digit PIN`;
+      if (step === "enter") return "Enter a new 6-digit PIN";
+      return "Re-enter your new 6-digit PIN";
     }
     return step === "enter"
-      ? "Protect your wallets and balances with a 4-digit PIN"
-      : "Re-enter the 4-digit PIN to confirm";
+      ? "Protect your wallets and balances with a 6-digit PIN"
+      : "Re-enter the 6-digit PIN to confirm";
   })();
 
   const content = (
@@ -282,7 +290,7 @@ export function AppLockModal({
         <Animated.View
           style={[styles.dotsRow, { transform: [{ translateX: shakeX }] }]}
         >
-          {[0, 1, 2, 3].map((idx) => {
+          {Array.from({ length: targetLength }, (_, idx) => {
             const filled = idx < digits.length;
             const dotScale = dotAnims[idx].interpolate({
               inputRange: [0, 1],
@@ -496,7 +504,7 @@ const styles = StyleSheet.create({
   },
   dotsRow: {
     flexDirection: "row",
-    gap: 18,
+    gap: 14,
     marginTop: 24,
     marginBottom: 12,
   },
