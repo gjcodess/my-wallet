@@ -3418,6 +3418,7 @@ export const SettingsScreen = React.memo(function SettingsScreen({
   onOpenPayLater,
   homeSections = DEFAULT_HOME_SECTIONS,
   onOpenCustomizeHome,
+  onOpenWidgets,
   onReplayOnboarding,
   onOpenAbout,
   onOpenTerms,
@@ -3455,6 +3456,7 @@ export const SettingsScreen = React.memo(function SettingsScreen({
   onOpenPayLater?: () => void;
   homeSections?: HomeSectionConfig[];
   onOpenCustomizeHome?: () => void;
+  onOpenWidgets?: () => void;
   onReplayOnboarding?: () => void;
   onOpenAbout?: () => void;
   onOpenTerms?: () => void;
@@ -3555,7 +3557,7 @@ export const SettingsScreen = React.memo(function SettingsScreen({
                 theme={theme}
               />
             }
-            isLast={!onOpenCustomizeHome}
+            isLast={!onOpenCustomizeHome && !onOpenWidgets}
             theme={theme}
           />
           {onOpenCustomizeHome ? (
@@ -3564,6 +3566,16 @@ export const SettingsScreen = React.memo(function SettingsScreen({
               title="Customize Home"
               subtitle={`${visibleHomeCount} of ${homeSections.length} sections visible`}
               onPress={onOpenCustomizeHome}
+              isLast={!onOpenWidgets}
+              theme={theme}
+            />
+          ) : null}
+          {onOpenWidgets ? (
+            <SettingRow
+              icon="grid"
+              title="Widgets"
+              subtitle="5 home screen widgets & setup guide"
+              onPress={onOpenWidgets}
               isLast
               theme={theme}
             />

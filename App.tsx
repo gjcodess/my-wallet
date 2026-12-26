@@ -120,6 +120,7 @@ import {
 import { SheetModal } from "./src/components/SheetModal";
 import { AppLockModal, AppLockMode } from "./src/components/AppLockModal";
 import { AboutPage, AboutPitakaModal } from "./src/components/AboutPitakaModal";
+import { WidgetsGuideModal } from "./src/components/WidgetsGuideModal";
 import { AiAssistantModal } from "./src/components/AiAssistantModal";
 import { formatActivityDateLabel } from "./src/components/DateTimePicker";
 import {
@@ -220,6 +221,7 @@ export default function App() {
   );
   const [customizeHomeOpen, setCustomizeHomeOpen] = useState(false);
   const [aboutPage, setAboutPage] = useState<AboutPage | null>(null);
+  const [widgetsGuideOpen, setWidgetsGuideOpen] = useState(false);
   const [payLaterAccounts, setPayLaterAccounts] = useState<PayLaterAccount[]>([]);
   const [payLaterOpen, setPayLaterOpen] = useState(false);
   const [categoriesConfig, setCategoriesConfig] = useState<CategoriesConfig>(
@@ -1977,6 +1979,7 @@ export default function App() {
                         onOpenPayLater={() => setPayLaterOpen(true)}
                         homeSections={homeSections}
                         onOpenCustomizeHome={() => setCustomizeHomeOpen(true)}
+                        onOpenWidgets={() => setWidgetsGuideOpen(true)}
                         onReplayOnboarding={() => setShowOnboarding(true)}
                         onOpenAbout={() => setAboutPage("about")}
                         onOpenTerms={() => setAboutPage("terms")}
@@ -2602,6 +2605,12 @@ export default function App() {
         onTogglePaid={handleTogglePayLaterPaid}
         onClose={() => setPayLaterOpen(false)}
       />
+      {widgetsGuideOpen ? (
+        <WidgetsGuideModal
+          theme={theme}
+          onClose={() => setWidgetsGuideOpen(false)}
+        />
+      ) : null}
       {aboutPage ? (
         <AboutPitakaModal
           initialPage={aboutPage}
