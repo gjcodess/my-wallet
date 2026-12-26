@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Animated,
   Easing,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Pressable,
@@ -17,6 +18,7 @@ import {
   currentMonthKey,
   getPayLaterDueStatus,
   getPayLaterPreset,
+  getPayLaterWordmark,
   PAYLATER_PRESETS,
   type PayLaterAccount,
   type PayLaterPresetKey,
@@ -393,16 +395,41 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                       >
                         <LightLeatherSurface theme={theme} radius={18} />
                         <View style={styles.itemTop}>
-                          <View
-                            style={[
-                              styles.badge,
-                              { backgroundColor: preset.accent },
-                            ]}
-                          >
-                            <Text style={[styles.badgeText, { color: preset.ink }]}>
-                              {preset.short}
-                            </Text>
-                          </View>
+                          {(() => {
+                            const wm = getPayLaterWordmark(item.providerKey);
+                            if (wm) {
+                              return (
+                                <View
+                                  style={[
+                                    styles.wmBadge,
+                                    { backgroundColor: preset.accent },
+                                  ]}
+                                >
+                                  <Image
+                                    source={wm.source}
+                                    resizeMode="contain"
+                                    tintColor={preset.ink}
+                                    style={{
+                                      height: 15,
+                                      width: Math.min(82, 15 * wm.ratio),
+                                    }}
+                                  />
+                                </View>
+                              );
+                            }
+                            return (
+                              <View
+                                style={[
+                                  styles.badge,
+                                  { backgroundColor: preset.accent },
+                                ]}
+                              >
+                                <Text style={[styles.badgeText, { color: preset.ink }]}>
+                                  {preset.short}
+                                </Text>
+                              </View>
+                            );
+                          })()}
                           <View style={{ flex: 1 }}>
                             <Text
                               style={[styles.itemName, { color: theme.ink }]}
@@ -575,14 +602,104 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                 style={styles.scroll}
                 contentContainerStyle={styles.editorContent}
               >
-                <Text style={[styles.fieldLabel, { color: theme.muted, marginLeft: 2 }]}>
-                  Provider
+                {/* Live Stitched PayLater Preview Card */}
+                {(() => {
+                  const activePreset = getPayLaterPreset(providerKey);
+                  const activeWm = getPayLaterWordmark(providerKey);
+                  const parsedAmt = Number(amountText);
+                  const dispAmt =
+                    amountText.trim() && Number.isFinite(parsedAmt) && parsedAmt > 0
+                      ? money(parsedAmt)
+                      : "₱0.00";
+                  const dayNum = Math.max(
+                    1,
+                    Math.min(31, Math.round(Number(dueDayText) || 15))
+                  );
+                  const suffix =
+                    dayNum % 100 >= 11 && dayNum % 100 <= 13
+                      ? "th"
+                      : dayNum % 10 === 1
+                        ? "st"
+                        : dayNum % 10 === 2
+                          ? "nd"
+                          : dayNum % 10 === 3
+                            ? "rd"
+                            : "th";
+                  const totalM = Number(totalMonthsText);
+                  const paidM = Number(paidMonthsText);
+                  const termLabel =
+                    Number.isFinite(totalM) && totalM > 0
+                      ? ` · ${Number.isFinite(paidM) && paidM > 0 ? Math.min(totalM, Math.round(paidM)) : 0}/${Math.round(totalM)} mos`
+                      : "";
+                  const isAtome = activePreset.key === "atome";
+                  const heroInk = isAtome ? "#14201a" : "#ffffff";
+                  const heroSub = isAtome
+                    ? "rgba(20, 32, 26, 0.72)"
+                    : "rgba(255, 255, 255, 0.76)";
+                  const pillBg = isAtome
+                    ? "rgba(20, 32, 26, 0.12)"
+                    : "rgba(255, 255, 255, 0.18)";
+                  return (
+                    <View
+                      style={[
+                        styles.editorHero,
+                        {
+                          backgroundColor: activePreset.accent,
+                          borderColor: isAtome
+                            ? "rgba(20, 32, 26, 0.18)"
+                            : "rgba(255, 255, 255, 0.18)",
+                        },
+                        cardShadow(theme.dark),
+                      ]}
+                    >
+                      <View style={styles.editorHeroTop}>
+                        {activeWm ? (
+                          <Image
+                            source={activeWm.source}
+                            resizeMode="contain"
+                            tintColor={heroInk}
+                            style={{
+                              height: 22,
+                              width: Math.min(165, 22 * activeWm.ratio),
+                            }}
+                          />
+                        ) : (
+                          <Text
+                            style={[styles.editorHeroCustomName, { color: heroInk }]}
+                            numberOfLines={1}
+                          >
+                            {name.trim() || "Custom PayLater"}
+                          </Text>
+                        )}
+                        <View style={[styles.editorHeroBadge, { backgroundColor: pillBg }]}>
+                          <Text style={[styles.editorHeroBadgeText, { color: heroInk }]}>
+                            MONTHLY BILL
+                          </Text>
+                        </View>
+                      </View>
+                      <Text
+                        style={[styles.editorHeroAmount, { color: heroInk }]}
+                        numberOfLines={1}
+                      >
+                        {dispAmt}
+                      </Text>
+                      <Text style={[styles.editorHeroMeta, { color: heroSub }]} numberOfLines={1}>
+                        Every {dayNum}
+                        {suffix} of the month{termLabel}
+                      </Text>
+                    </View>
+                  );
+                })()}
+
+                <Text style={[styles.fieldLabel, { color: theme.muted, marginLeft: 2, letterSpacing: 0.8 }]}>
+                  PROVIDER
                 </Text>
                 <View style={styles.presetGrid}>
                   {[0, 3, 6].map((rowStart) => (
                     <View key={rowStart} style={styles.presetRow}>
                       {PAYLATER_PRESETS.slice(rowStart, rowStart + 3).map((p) => {
                         const active = providerKey === p.key;
+                        const wm = getPayLaterWordmark(p.key);
                         return (
                           <Pressable
                             key={p.key}
@@ -596,37 +713,47 @@ export const PayLaterModal = React.memo(function PayLaterModal({
                               styles.presetChip,
                               {
                                 overflow: "hidden",
-                                backgroundColor: active
-                                  ? theme.leather.colors[1]
-                                  : theme.card,
+                                backgroundColor: active ? p.accent : theme.card,
                                 borderColor: active
-                                  ? theme.leather.edge
-                                  : hexToRgba(theme.leather.accent, 0.24),
-                                transform: [{ scale: pressed ? 0.96 : 1 }],
+                                  ? p.key === "atome"
+                                    ? "rgba(20, 32, 26, 0.25)"
+                                    : p.accent
+                                  : hexToRgba(theme.leather.accent, 0.22),
+                                transform: [{ scale: pressed ? 0.95 : 1 }],
                               },
                             ]}
                           >
-                            {active ? (
-                              <DarkLeatherSurface theme={theme} radius={12} />
+                            {!active ? <LightLeatherSurface theme={theme} radius={12} /> : null}
+                            {wm ? (
+                              <Image
+                                source={wm.source}
+                                resizeMode="contain"
+                                tintColor={active ? p.ink : theme.ink}
+                                style={{
+                                  height: 14,
+                                  width: Math.min(82, 14 * wm.ratio),
+                                  maxWidth: "92%",
+                                }}
+                              />
                             ) : (
-                              <LightLeatherSurface theme={theme} radius={12} />
+                              <View style={styles.customChipInner}>
+                                <View
+                                  style={[
+                                    styles.presetDot,
+                                    { backgroundColor: active ? "#ffffff" : p.accent },
+                                  ]}
+                                />
+                                <Text
+                                  style={[
+                                    styles.presetChipText,
+                                    { color: active ? "#ffffff" : theme.ink },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {p.name}
+                                </Text>
+                              </View>
                             )}
-                            <View
-                              style={[
-                                styles.presetDot,
-                                { backgroundColor: p.accent },
-                              ]}
-                            />
-                            <Text
-                              style={[
-                                styles.presetChipText,
-                                { color: active ? "#ffffff" : theme.ink },
-                              ]}
-                              numberOfLines={1}
-                              adjustsFontSizeToFit
-                            >
-                              {p.name}
-                            </Text>
                           </Pressable>
                         );
                       })}
@@ -1195,12 +1322,12 @@ const styles = StyleSheet.create({
     textAlignVertical: "center",
   },
   presetGrid: {
-    gap: 7,
+    gap: 8,
     marginBottom: 4,
   },
   presetRow: {
     flexDirection: "row",
-    gap: 7,
+    gap: 8,
   },
   presetChip: {
     flex: 1,
@@ -1209,9 +1336,63 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 5,
     paddingHorizontal: 8,
-    height: 36,
-    borderRadius: 12,
+    height: 44,
+    borderRadius: 13,
     borderWidth: 1,
+  },
+  customChipInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  wmBadge: {
+    height: 32,
+    minWidth: 52,
+    paddingHorizontal: 9,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editorHero: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+    gap: 6,
+    marginBottom: 4,
+  },
+  editorHeroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  editorHeroCustomName: {
+    flex: 1,
+    fontFamily: "Poppins_700Bold",
+    fontSize: 16,
+    includeFontPadding: false,
+  },
+  editorHeroBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 9,
+  },
+  editorHeroBadgeText: {
+    fontFamily: "Poppins_700Bold",
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+    includeFontPadding: false,
+  },
+  editorHeroAmount: {
+    fontFamily: "Poppins_800ExtraBold",
+    fontSize: 28,
+    includeFontPadding: false,
+    marginTop: 2,
+  },
+  editorHeroMeta: {
+    fontFamily: "Poppins_500Medium",
+    fontSize: 11.5,
+    includeFontPadding: false,
   },
   presetDot: {
     width: 8,

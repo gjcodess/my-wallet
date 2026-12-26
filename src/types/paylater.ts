@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from "react-native";
+
 export type PayLaterPresetKey =
   | "spaylater"
   | "lazpaylater"
@@ -42,6 +44,28 @@ export type PayLaterAccount = {
   lastPaidAt?: string;
   updatedAt: string;
 };
+
+export type PayLaterWordmarkAsset = {
+  source: ImageSourcePropType;
+  ratio: number;
+};
+
+export const PAYLATER_WORDMARKS: Partial<Record<PayLaterPresetKey, PayLaterWordmarkAsset>> = {
+  spaylater: { source: require("../../assets/paylater/spaylater.webp"), ratio: 5.0 },
+  lazpaylater: { source: require("../../assets/paylater/lazpaylater.webp"), ratio: 6.434 },
+  tiktokpaylater: { source: require("../../assets/paylater/tiktokpaylater.webp"), ratio: 7.685 },
+  atome: { source: require("../../assets/paylater/atome.webp"), ratio: 4.424 },
+  ggives: { source: require("../../assets/paylater/ggives.webp"), ratio: 5.141 },
+  billease: { source: require("../../assets/paylater/billease.webp"), ratio: 5.75 },
+  luvit: { source: require("../../assets/paylater/luvit.webp"), ratio: 3.265 },
+  salmon: { source: require("../../assets/paylater/salmon.webp"), ratio: 4.462 },
+};
+
+export function getPayLaterWordmark(
+  key: PayLaterPresetKey
+): PayLaterWordmarkAsset | undefined {
+  return PAYLATER_WORDMARKS[key];
+}
 
 export function getPayLaterPreset(key: PayLaterPresetKey): PayLaterPreset {
   return (
