@@ -18,6 +18,8 @@ export type WalletSlotProps = {
   balanceText: string;
   cardBgRes: string;
   logoRes: string;
+  wordmarkRes?: string;
+  wordmarkWidth?: number;
   fallbackColor: string;
 };
 
@@ -121,23 +123,31 @@ function WalletsStackWidgetView(
               modifiers={[fillMaxWidth(), height(29), padding(10, 0, 11, 0)]}
             >
               <Box contentAlignment="centerStart" modifiers={[fillMaxSize()]}>
-                <Row verticalAlignment="center">
-                  {slot.logoRes ? (
-                    <Image
-                      source={{ uri: slot.logoRes }}
-                      contentScale="crop"
-                      modifiers={[width(16), height(16), cornerRadius(4)]}
-                    />
-                  ) : null}
-                  {slot.logoRes ? <Spacer modifiers={[width(7)]} /> : null}
-                  <Text
-                    color="#ffffff"
-                    maxLines={1}
-                    style={{ fontSize: 11.5, fontWeight: '700' }}
-                  >
-                    {slot.name}
-                  </Text>
-                </Row>
+                {slot.wordmarkRes ? (
+                  <Image
+                    source={{ uri: slot.wordmarkRes }}
+                    contentScale="fit"
+                    modifiers={[width(slot.wordmarkWidth ?? 68), height(15)]}
+                  />
+                ) : (
+                  <Row verticalAlignment="center">
+                    {slot.logoRes ? (
+                      <Image
+                        source={{ uri: slot.logoRes }}
+                        contentScale="crop"
+                        modifiers={[width(16), height(16), cornerRadius(4)]}
+                      />
+                    ) : null}
+                    {slot.logoRes ? <Spacer modifiers={[width(7)]} /> : null}
+                    <Text
+                      color="#ffffff"
+                      maxLines={1}
+                      style={{ fontSize: 11.5, fontWeight: '700' }}
+                    >
+                      {slot.name}
+                    </Text>
+                  </Row>
+                )}
               </Box>
 
               <Box contentAlignment="centerEnd" modifiers={[fillMaxSize()]}>

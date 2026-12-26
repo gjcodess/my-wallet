@@ -8,6 +8,7 @@ TEX_DIR = os.path.join(ROOT_DIR, "assets", "textures")
 BRAND_DIR = os.path.join(ROOT_DIR, "assets", "brand")
 CARDS_DIR = os.path.join(ROOT_DIR, "assets", "cards")
 LOGOS_DIR = os.path.join(ROOT_DIR, "assets", "logos")
+WORDMARKS_DIR = os.path.join(ROOT_DIR, "assets", "wordmarks")
 FONT_DIR = os.path.join(ROOT_DIR, "node_modules", "@expo-google-fonts", "poppins")
 OUT_DIR = os.path.join(
     ROOT_DIR, "android", "app", "src", "main", "res", "drawable-nodpi"
@@ -871,6 +872,29 @@ def build_wallet_card_and_logo_drawables():
             lim.putalpha(lmask)
             lim.save(os.path.join(OUT_DIR, f"widget_logo_{key}.png"), optimize=True)
 
+        wm_path = os.path.join(WORDMARKS_DIR, f"{key}.webp")
+        if os.path.exists(wm_path):
+            wim = Image.open(wm_path).convert("RGBA")
+            r, g, b, a = wim.split()
+            # Keep white on dark cards; tint dark charcoal on light Wise card
+            if key == "wise":
+                tint = (20, 32, 26)
+            else:
+                tint = (255, 255, 255)
+            wim = Image.merge(
+                "RGBA",
+                (
+                    Image.new("L", wim.size, tint[0]),
+                    Image.new("L", wim.size, tint[1]),
+                    Image.new("L", wim.size, tint[2]),
+                    a,
+                ),
+            )
+            wh = 56
+            ww = max(1, round(wim.width * (wh / wim.height)))
+            wim = wim.resize((ww, wh), Image.Resampling.LANCZOS)
+            wim.save(os.path.join(OUT_DIR, f"widget_wordmark_{key}.png"), optimize=True)
+
     return keys
 
 
@@ -896,13 +920,25 @@ def build_wallets_stack_preview(wallet_back, wallet_pocket):
     for key, name, bal, y in samples:
         c_img = Image.open(os.path.join(OUT_DIR, f"widget_card_{key}.png")).convert("RGBA")
         im.alpha_composite(c_img, (36, y))
-        l_img = Image.open(os.path.join(OUT_DIR, f"widget_logo_{key}.png")).convert("RGBA")
-        l_img = l_img.resize((32, 32), Image.Resampling.LANCZOS)
         row_cy = y + 18 + 27  # skip shadow top strip (18px) + center in roomy 54px strip
-        im.alpha_composite(l_img, (56, row_cy - 16))
+        wm_file = os.path.join(OUT_DIR, f"widget_wordmark_{key}.png")
         d = ImageDraw.Draw(im, "RGBA")
-        nb = d.textbbox((0, 0), name, font=f_bold_21)
-        d.text((100, row_cy - (nb[3] - nb[1]) / 2 - nb[1]), name, font=f_bold_21, fill=white)
+        if os.path.exists(wm_file):
+            w_img = Image.open(wm_file).convert("RGBA")
+            target_h = 30
+            target_w = min(260, max(1, round(w_img.width * (target_h / w_img.height))))
+            if target_w == 260:
+                target_h = max(1, round(w_img.height * (target_w / w_img.width)))
+            w_img = w_img.resize((target_w, target_h), Image.Resampling.LANCZOS)
+            im.alpha_composite(w_img, (58, int(row_cy - target_h / 2)))
+            d = ImageDraw.Draw(im, "RGBA")
+        else:
+            l_img = Image.open(os.path.join(OUT_DIR, f"widget_logo_{key}.png")).convert("RGBA")
+            l_img = l_img.resize((32, 32), Image.Resampling.LANCZOS)
+            im.alpha_composite(l_img, (56, row_cy - 16))
+            d = ImageDraw.Draw(im, "RGBA")
+            nb = d.textbbox((0, 0), name, font=f_bold_21)
+            d.text((100, row_cy - (nb[3] - nb[1]) / 2 - nb[1]), name, font=f_bold_21, fill=white)
         bw = measure_mixed_text(d, bal, f_xbold_21, p_xbold_21)
         bb_bal = d.textbbox((0, 0), "8", font=f_xbold_21)
         draw_mixed_text(

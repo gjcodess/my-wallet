@@ -9,6 +9,7 @@ import {
 } from '../types/wallet';
 import type { ThemeColors } from '../components/SharedUI';
 import { getWidgetVisibilityMap, syncQuickAiSnapshot } from '../lib/quickAiBridge';
+import { walletWordmarkAssets } from '../data/walletPresets';
 
 const PRESET_ASSET_KEYS = new Set([
   'bdo',
@@ -286,16 +287,21 @@ export function syncHomeWidgets({
           balanceText: '',
           cardBgRes: '',
           logoRes: '',
+          wordmarkRes: '',
+          wordmarkWidth: 0,
           fallbackColor: '#292b2c',
         };
       }
       const key = resolveWalletCardKey(w);
+      const wm = key ? walletWordmarkAssets[key] : undefined;
       return {
         present: true,
         name: w.name,
         balanceText: money(w.balance),
         cardBgRes: key ? `widget_card_${key}` : '',
         logoRes: key ? `widget_logo_${key}` : '',
+        wordmarkRes: wm ? `widget_wordmark_${key}` : '',
+        wordmarkWidth: wm ? Math.min(118, Math.round(15 * wm.ratio)) : 0,
         fallbackColor: tonePalette[w.tone]?.from ?? '#292b2c',
       };
     };
