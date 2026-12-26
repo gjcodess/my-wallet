@@ -82,7 +82,7 @@ import {
   ThemeColors,
   TxRow,
 } from "./SharedUI";
-import { resolveWalletCardDesign } from "../data/walletPresets";
+import { resolveWalletCardDesign, resolveWalletWordmark } from "../data/walletPresets";
 import { Amount, WalletFolder, WalletLogoBadge } from "./WalletFolder";
 import { Upcoming } from "./Schedules";
 import type { DueSchedule } from "../types/schedule";
@@ -4016,24 +4016,46 @@ export function WalletDetailScreen({
             <View style={[styles.walletCardFullInner, { paddingVertical: 16 }]}>
               <View style={styles.walletCardFullTopRow}>
                 <View style={styles.walletCardIdentity}>
-                  <WalletLogoBadge
-                    logoKey={wallet.logoKey}
-                    name={wallet.name}
-                    mark={wallet.mark}
-                    size={36}
-                    radius={11}
-                    ink={cardInk}
-                    fontSize={11}
-                  />
-                  <Text
-                    style={[
-                      styles.tileName,
-                      { color: cardInk, fontSize: 16, flexShrink: 1 },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {wallet.name}
-                  </Text>
+                  {(() => {
+                    const wm = resolveWalletWordmark(wallet.logoKey, wallet.name);
+                    if (wm) {
+                      return (
+                        <Image
+                          source={wm.source}
+                          resizeMode="contain"
+                          fadeDuration={0}
+                          tintColor={cardInk}
+                          style={{
+                            height: 24,
+                            width: Math.min(175, 24 * wm.ratio),
+                            maxWidth: "100%",
+                          }}
+                        />
+                      );
+                    }
+                    return (
+                      <>
+                        <WalletLogoBadge
+                          logoKey={wallet.logoKey}
+                          name={wallet.name}
+                          mark={wallet.mark}
+                          size={36}
+                          radius={11}
+                          ink={cardInk}
+                          fontSize={11}
+                        />
+                        <Text
+                          style={[
+                            styles.tileName,
+                            { color: cardInk, fontSize: 16, flexShrink: 1 },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {wallet.name}
+                        </Text>
+                      </>
+                    );
+                  })()}
                 </View>
                 <Text
                   style={[styles.tileSub, { color: cardSubInk, maxWidth: 145 }]}

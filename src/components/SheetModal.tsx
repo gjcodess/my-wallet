@@ -4,6 +4,7 @@ import {
   Animated,
   BackHandler,
   Easing,
+  Image,
   ImageSourcePropType,
   Keyboard,
   KeyboardAvoidingView,
@@ -85,6 +86,7 @@ import {
   encodeWalletLogoAndBg,
   parseWalletLogoAndBg,
   resolveWalletCardDesign,
+  resolveWalletWordmark,
   walletCardBackgroundAssets,
   WalletPreset,
   WalletPresetGroup,
@@ -2131,21 +2133,43 @@ export function SheetModal({
                     >
                       <View style={styles.walletHeroTopRow}>
                         <View style={styles.walletPreviewIdentity}>
-                          <WalletLogoBadge
-                            logoKey={preview.logoKey}
-                            name={preview.name}
-                            mark={preview.mark}
-                            size={30}
-                            radius={9}
-                            ink={cardInk}
-                            fontSize={10}
-                          />
-                          <Text
-                            style={[styles.walletPreviewName, { color: cardInk }]}
-                            numberOfLines={1}
-                          >
-                            {preview.name}
-                          </Text>
+                          {(() => {
+                            const wm = resolveWalletWordmark(preview.logoKey, preview.name);
+                            if (wm) {
+                              return (
+                                <Image
+                                  source={wm.source}
+                                  resizeMode="contain"
+                                  fadeDuration={0}
+                                  tintColor={cardInk}
+                                  style={{
+                                    height: 22,
+                                    width: Math.min(165, 22 * wm.ratio),
+                                    maxWidth: "100%",
+                                  }}
+                                />
+                              );
+                            }
+                            return (
+                              <>
+                                <WalletLogoBadge
+                                  logoKey={preview.logoKey}
+                                  name={preview.name}
+                                  mark={preview.mark}
+                                  size={30}
+                                  radius={9}
+                                  ink={cardInk}
+                                  fontSize={10}
+                                />
+                                <Text
+                                  style={[styles.walletPreviewName, { color: cardInk }]}
+                                  numberOfLines={1}
+                                >
+                                  {preview.name}
+                                </Text>
+                              </>
+                            );
+                          })()}
                         </View>
                         <View
                           style={[
@@ -2735,21 +2759,43 @@ export function SheetModal({
                     >
                       <View style={styles.walletHeroTopRow}>
                         <View style={styles.walletHeroTag}>
-                          <WalletLogoBadge
-                            logoKey={preview.logoKey}
-                            name={preview.name}
-                            mark={preview.mark}
-                            size={18}
-                            radius={5}
-                            ink={cardInk}
-                            fontSize={7}
-                          />
-                          <Text
-                            style={[styles.walletHeroTagText, { color: cardInk }]}
-                            numberOfLines={1}
-                          >
-                            {preview.name}
-                          </Text>
+                          {(() => {
+                            const wm = resolveWalletWordmark(preview.logoKey, preview.name);
+                            if (wm) {
+                              return (
+                                <Image
+                                  source={wm.source}
+                                  resizeMode="contain"
+                                  fadeDuration={0}
+                                  tintColor={cardInk}
+                                  style={{
+                                    height: 18,
+                                    width: Math.min(132, 18 * wm.ratio),
+                                    maxWidth: "100%",
+                                  }}
+                                />
+                              );
+                            }
+                            return (
+                              <>
+                                <WalletLogoBadge
+                                  logoKey={preview.logoKey}
+                                  name={preview.name}
+                                  mark={preview.mark}
+                                  size={18}
+                                  radius={5}
+                                  ink={cardInk}
+                                  fontSize={7}
+                                />
+                                <Text
+                                  style={[styles.walletHeroTagText, { color: cardInk }]}
+                                  numberOfLines={1}
+                                >
+                                  {preview.name}
+                                </Text>
+                              </>
+                            );
+                          })()}
                         </View>
                         <View
                           style={[
@@ -2819,21 +2865,43 @@ export function SheetModal({
                     >
                       <View style={styles.walletHeroTopRow}>
                         <View style={styles.walletPreviewIdentity}>
-                          <WalletLogoBadge
-                            logoKey={preview.logoKey}
-                            name={preview.name}
-                            mark={preview.mark}
-                            size={30}
-                            radius={9}
-                            ink={cardInk}
-                            fontSize={10}
-                          />
-                          <Text
-                            style={[styles.walletPreviewName, { color: cardInk }]}
-                            numberOfLines={1}
-                          >
-                            {preview.name}
-                          </Text>
+                          {(() => {
+                            const wm = resolveWalletWordmark(preview.logoKey, preview.name);
+                            if (wm) {
+                              return (
+                                <Image
+                                  source={wm.source}
+                                  resizeMode="contain"
+                                  fadeDuration={0}
+                                  tintColor={cardInk}
+                                  style={{
+                                    height: 22,
+                                    width: Math.min(165, 22 * wm.ratio),
+                                    maxWidth: "100%",
+                                  }}
+                                />
+                              );
+                            }
+                            return (
+                              <>
+                                <WalletLogoBadge
+                                  logoKey={preview.logoKey}
+                                  name={preview.name}
+                                  mark={preview.mark}
+                                  size={30}
+                                  radius={9}
+                                  ink={cardInk}
+                                  fontSize={10}
+                                />
+                                <Text
+                                  style={[styles.walletPreviewName, { color: cardInk }]}
+                                  numberOfLines={1}
+                                >
+                                  {preview.name}
+                                </Text>
+                              </>
+                            );
+                          })()}
                         </View>
                         <View
                           style={[
@@ -4126,21 +4194,43 @@ export function SheetModal({
                   >
                     <View style={styles.walletHeroTopRow}>
                       <View style={styles.walletPreviewIdentity}>
-                        <WalletLogoBadge
-                          logoKey={current.logoKey}
-                          name={current.name}
-                          mark={current.mark}
-                          size={30}
-                          radius={9}
-                          ink={cardInk}
-                          fontSize={10}
-                        />
-                        <Text
-                          style={[styles.walletPreviewName, { color: cardInk }]}
-                          numberOfLines={1}
-                        >
-                          {current.name}
-                        </Text>
+                        {(() => {
+                          const wm = resolveWalletWordmark(current.logoKey, current.name);
+                          if (wm) {
+                            return (
+                              <Image
+                                source={wm.source}
+                                resizeMode="contain"
+                                fadeDuration={0}
+                                tintColor={cardInk}
+                                style={{
+                                  height: 22,
+                                  width: Math.min(165, 22 * wm.ratio),
+                                  maxWidth: "100%",
+                                }}
+                              />
+                            );
+                          }
+                          return (
+                            <>
+                              <WalletLogoBadge
+                                logoKey={current.logoKey}
+                                name={current.name}
+                                mark={current.mark}
+                                size={30}
+                                radius={9}
+                                ink={cardInk}
+                                fontSize={10}
+                              />
+                              <Text
+                                style={[styles.walletPreviewName, { color: cardInk }]}
+                                numberOfLines={1}
+                              >
+                                {current.name}
+                              </Text>
+                            </>
+                          );
+                        })()}
                       </View>
                         <View
                           style={[
