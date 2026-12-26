@@ -1,4 +1,4 @@
-package com.justinsantos.mywallet
+package com.gjcodess.pitaka
 
 import android.content.Context
 import com.facebook.react.bridge.Promise

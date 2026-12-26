@@ -93,9 +93,9 @@ android {
         }
     }
 
-    namespace 'com.justinsantos.mywallet'
+    namespace 'com.gjcodess.pitaka'
     defaultConfig {
-        applicationId 'com.justinsantos.mywallet'
+        applicationId 'com.gjcodess.pitaka'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

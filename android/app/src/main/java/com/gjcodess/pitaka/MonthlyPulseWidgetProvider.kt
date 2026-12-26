@@ -1,4 +1,4 @@
-package com.justinsantos.mywallet
+package com.gjcodess.pitaka
 
 import expo.modules.widgets.ExpoWidgetsAppWidgetProvider
 

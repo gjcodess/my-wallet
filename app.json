@@ -9,10 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.justinsantos.mywallet"
+      "bundleIdentifier": "com.gjcodess.pitaka"
     },
     "android": {
-      "package": "com.justinsantos.mywallet",
+      "package": "com.gjcodess.pitaka",
       "adaptiveIcon": {
         "backgroundColor": "#1b1d1e",
         "foregroundImage": "./assets/android-icon-foreground.png",

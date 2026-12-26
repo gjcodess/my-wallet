@@ -1,4 +1,4 @@
-package com.justinsantos.mywallet
+package com.gjcodess.pitaka
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
