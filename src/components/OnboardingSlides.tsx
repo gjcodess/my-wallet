@@ -1,4 +1,5 @@
 import React, { useCallback, useRef, useState } from "react";
+import { StatusBar } from "expo-status-bar";
 import {
   Animated,
   Image,
@@ -998,6 +999,8 @@ export const OnboardingSlides = React.memo(function OnboardingSlides({
         },
       ]}
     >
+      {/* Dark status bar icons on white welcome splash; light over dark leather slide header */}
+      <StatusBar style={showWelcome ? "dark" : "light"} />
       {/* Top Stitched Leather Header: Embroidered Pitaka Wordmark + Skip */}
       <OnboardingLeatherHeader theme={theme} paddingTop={insets.top + 10}>
         <View style={styles.topBar}>
